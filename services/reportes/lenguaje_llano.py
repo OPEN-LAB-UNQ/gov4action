@@ -1002,6 +1002,11 @@ def _cobertura_ediciones(e: dict[str, Any]) -> str:
             f"{_entero(e.get('filas_totales'))}; {cuantas} valores distintos.")
 
 
+def _cierra_restando(e: dict[str, Any]) -> str:
+    return (f"{_txt(e.get('celda'))} cierra exacto si «{_txt(e.get('fila_que_se_resta'))}» se resta en lugar de "
+            "sumarse; conviene confirmar que el cuadro lo define así.")
+
+
 PLANTILLAS.update({
     "relacion_leida_no_cierra": _relacion_leida,
     "plausibilidad_leida": _plausibilidad_leida,
@@ -1013,6 +1018,7 @@ PLANTILLAS.update({
     "escala_entre_hojas": _escala_entre_hojas,
     "movimiento_compensado": _movimiento_compensado,
     "cobertura_cruce_ediciones": _cobertura_ediciones,
+    "total_cierra_restando_fila": _cierra_restando,
 })
 
 # Hallazgos sin regla propia: se reconocen por la forma de su evidencia.

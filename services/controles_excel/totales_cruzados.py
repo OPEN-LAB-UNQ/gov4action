@@ -429,6 +429,34 @@ def _tramos(n, i, barrera):
             yield paso, tramo
 
 
+def _fila_que_se_resta(tramo, senaladas, total, suma, dif, m0, presente, decimales):
+    """(fila, columnas) cuando una fila del tramo, restada en lugar de sumada, cierra exacto columnas señaladas.
+
+    Hay resultados definidos como «A − B + C» (por ejemplo, un resultado que descuenta recursos
+    extraordinarios). En las columnas donde B está en cero, sumar y restar dan lo mismo: parecen una suma
+    simple, y las columnas donde B tiene importe quedan «mal». Se acepta la resta sólo si ninguna columna
+    que cierra muestra esa fila sumada (con importe) y la resta explica exacto todas las señaladas donde la
+    fila tiene importe. Las señaladas donde la fila está en cero siguen siendo diferencias.
+    """
+    marcadas = np.asarray(senaladas, dtype=bool)
+    if not marcadas.any():
+        return None, marcadas
+    # «Exacto» es sólo el redondeo de las cifras: con una tolerancia proporcional, una diferencia real chica
+    # frente a un importe grande pasaría por la resta.
+    tol = 0.5 * 10.0 ** -decimales * len(tramo) + 1e-6
+    cierran = presente[tramo].all(axis=0) & (np.abs(dif) <= tol)
+    halladas = []
+    for k in tramo:
+        fila = m0[k]
+        pesa = np.abs(fila) > tol
+        con_importe = marcadas & pesa
+        if not con_importe.any() or (cierran & pesa).any():
+            continue
+        if (np.abs(total - (suma - 2 * fila))[con_importe] <= tol[con_importe]).all():
+            halladas.append((k, con_importe))
+    return halladas[0] if len(halladas) == 1 else (None, marcadas & False)
+
+
 def totales_sin_rotulo(c):
     """Filas que son el total de un tramo de filas vecinas sin decirlo («Año 2022» sobre sus meses,
     «Población con ingresos» debajo de las provincias), reconocidas por sus cifras.
@@ -497,6 +525,25 @@ def totales_sin_rotulo(c):
             continue
         _, grupo, senaladas, dif, suma, rel, nc = mejor
         desde, hasta = min(grupo), max(grupo)
+        tramo = [filas.index(f) for f in grupo]
+        resta, explicadas = _fila_que_se_resta(tramo, senaladas, total, suma, dif, m0, presente, dec_col)
+        if resta is not None:
+            # No es una diferencia: el resultado resta esa fila. Queda dicho como contexto, sin señal.
+            nombre_resta = c["etiquetas"].get(filas[resta]) or f"fila {filas[resta]}"
+            for j in np.flatnonzero(explicadas):
+                x = cols[j]
+                h = _h(c, r, x["idx"], "total_cierra_restando_fila",
+                       f"«{c['etiquetas'].get(r) or f'fila {r}'}» cierra exacto en esta columna si «{nombre_resta}» se "
+                       f"resta en lugar de sumarse (filas {desde} a {hasta}): declara {es_numero(float(total[j]))}.",
+                       0, {"total_declarado": float(total[j]), "fila_que_se_resta": nombre_resta,
+                           "filas_componentes": [desde, hasta],
+                           "metodo": "fila total reconocida por sus cifras, con una fila que resta"},
+                       participantes=[c.ref(f, x["idx"]) for f in grupo][:40],
+                       accion="Confirmar que la definición del cuadro resta esa fila.", lente="conciliador")
+                h["severidad"] = "baja"
+                h["evidencia"]["naturaleza"] = "contexto"
+                out.append(h)
+            senaladas = senaladas & ~explicadas
         for j in np.flatnonzero(senaladas):
             x = cols[j]
             declarado = float(total[j])
