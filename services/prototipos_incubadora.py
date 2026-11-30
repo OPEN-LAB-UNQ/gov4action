@@ -14,6 +14,9 @@ import threading
 import time
 import urllib.request
 from typing import Any
+from urllib.parse import urlsplit
+
+from config import settings
 
 SITIO = "https://proyectos.entornodepruebas.com.ar"
 # 0.10.76: las fichas públicas del sitio (cómo mide cada prototipo y dónde). El sitio corre en el mismo servidor:
@@ -45,6 +48,7 @@ PROTOTIPOS: dict[int, str] = {
     70: "biblioteca",
     71: "facturas",
     72: "proyectos-de-ley",
+    73: "campanas-de-salud-laboral",
     74: "obras",
     78: "causas-nuevas",
 }
@@ -80,9 +84,12 @@ PROTOTIPOS_GRUPO_B: dict[int, str] = {
     114: "seguimiento-temas-pendientes-plataforma",
     115: "seguimiento-presentaciones-causas-judiciales",
     116: "busqueda-conceptos-en-presupuesto",
+    117: "consistencia-liquidaciones-de-haberes",
     118: "distribucion-techos-de-caja-mensuales",
     119: "informe-historico-modificaciones-presupuestarias",
+    120: "reporte-mensual-de-ingresos",
     121: "notas-automaticas-solicitudes-de-cobranza",
+    122: "seguimiento-de-despliegues",
 }
 
 AVISO = (
@@ -148,11 +155,31 @@ def _fichas_grupo_b() -> dict[str, dict[str, Any]]:
     return _copia(_grupo_b_cache, _grupo_b_pidiendo, _pedir_fichas_grupo_b)
 
 
+AVISO_PILOTO = (
+    "Es la aplicación que usa el piloto. Se abre en otra pestaña y pide su propio ingreso: Gov4Action sólo la "
+    "enlaza y no comparte cuentas ni datos con ella."
+)
+
+
+def aplicacion_piloto(proyecto_id: int | None) -> dict[str, Any] | None:
+    """La aplicación del proyecto piloto, si la instalación la configuró (MONITOREO_PILOTO_URL). No es un prototipo
+    con datos ficticios: se muestra sólo en su Monitoreo, no en el catálogo público ni en Conexiones."""
+    if proyecto_id is None or settings.monitoreo_proyecto_id is None or int(proyecto_id) != settings.monitoreo_proyecto_id:
+        return None
+    url = (settings.monitoreo_piloto_url or "").strip()
+    partes = urlsplit(url)
+    if (partes.scheme != "https" or not partes.hostname or "@" in partes.netloc
+            or any(c.isspace() or c in "\"'<>\\" or not c.isprintable() for c in url)):
+        return None
+    texto = (settings.monitoreo_piloto_medicion or "").strip()[:600]
+    return {"url": url, "aviso": AVISO_PILOTO, "medicion_url": None, "medicion_texto": texto or None, "piloto": True}
+
+
 def en_accion(proyecto_id: int | None) -> dict[str, Any] | None:
     """0.10.76: el prototipo del proyecto en acción, para Monitoreo: el enlace, la página donde mide y cómo mide."""
     base = de(proyecto_id)
     if not base:
-        return None
+        return aplicacion_piloto(proyecto_id)
     sitio, slug = _ubicacion(int(proyecto_id))
     ficha = (_fichas_grupo_b() if sitio == SITIO_GRUPO_B else _fichas()).get(slug) or {}
     ruta = ficha.get("medicion_ruta")
@@ -172,7 +199,7 @@ BASES: list[tuple[str, str, tuple[int, ...]]] = [
     ("cruces", "Cruzar datos y marcar lo que no cierra", (71, 64, 61, 70)),
     ("tableros", "Tableros de registros con alertas", (68, 74, 65)),
     ("consultas", "Registro y derivación de consultas", (59,)),
-    ("aparte", "Planificación y derivación, sin IA obligatoria", (63, 62)),
+    ("aparte", "Planificación y derivación, sin IA obligatoria", (63, 62, 73)),
 ]
 
 COMPONENTES: list[tuple[str, str, tuple[int, ...]]] = [
@@ -200,8 +227,8 @@ COMPONENTES: list[tuple[str, str, tuple[int, ...]]] = [
 # Las mismas bases en el sitio del grupo B (salen de su catálogo). No hay componentes compartidos entre sus prototipos.
 BASES_GRUPO_B: dict[str, tuple[int, ...]] = {
     "documentos": (81, 84, 85, 90, 92, 99, 100, 101, 105, 112, 113, 116, 119),
-    "cruces": (88, 95, 103, 107),
-    "tableros": (82, 83, 87, 91, 93, 96, 114),
+    "cruces": (88, 95, 103, 107, 117),
+    "tableros": (82, 83, 87, 91, 93, 96, 114, 120, 122),
     "consultas": (94, 98),
     "aparte": (79, 86, 89, 115, 118, 121),
 }

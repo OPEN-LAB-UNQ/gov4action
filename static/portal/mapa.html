@@ -6,10 +6,10 @@
     <title>Mapa de aprendizaje · Gov4Action</title>
     <link rel="stylesheet" href="/formacion-assets/mapa.css">
 </head>
-<body><header class="g4a-map-header"><a class="g4a-map-brand" href="/"><span class="g4a-symbol" aria-hidden="true"><img src="/gov4action-logo.png" alt=""></span><span>Gov<span class="brand-four">4</span>Action</span></a><nav aria-label="Formación"><a href="/formacion">Formación</a><a href="/formacion/autoevaluacion">Autoevaluación</a></nav></header><noscript>El mapa interactivo necesita JavaScript. Podés volver al <a href="/formacion">recorrido de formación</a>.</noscript>
-    <div class="app">
+<body><a class="skip" href="#contenido">Ir al contenido</a><header class="g4a-map-header"><a class="g4a-map-brand" href="/"><span class="g4a-symbol" aria-hidden="true"><img src="/gov4action-logo.png" alt=""></span><span>Gov<span class="brand-four">4</span>Action</span></a><nav aria-label="Formación"><a href="/formacion">Formación</a><a href="/formacion/autoevaluacion">Autoevaluación</a></nav></header><noscript>El mapa interactivo necesita JavaScript. Podés volver al <a href="/formacion">recorrido de formación</a>.</noscript>
+    <main class="app" id="contenido" tabindex="-1">
         <section class="stage">
-            <svg id="graph" role="img" aria-label="Mapa interactivo de inteligencia artificial aplicada a la gestión pública">
+            <svg id="graph" role="group" aria-label="Mapa interactivo de inteligencia artificial aplicada a la gestión pública">
                 <defs>
                     <radialGradient id="nodeCentral" cx="35%" cy="30%" r="70%">
                         <stop offset="0%" stop-color="#67e8f9"/>
@@ -33,13 +33,13 @@
                     <span>Usá las flechas ← → o hacé click en un nodo para explorar el mapa</span>
                 </div>
                 <div class="toolbar" aria-label="Controles del grafo">
-                    <button id="backBtn" title="Nodo anterior del recorrido: flecha izquierda">←</button>
-                    <button id="forwardBtn" title="Nodo siguiente del recorrido: flecha derecha">→</button>
+                    <button id="backBtn" aria-label="Nodo anterior del recorrido" title="Nodo anterior del recorrido: flecha izquierda">←</button>
+                    <button id="forwardBtn" aria-label="Nodo siguiente del recorrido" title="Nodo siguiente del recorrido: flecha derecha">→</button>
                     <button id="homeBtn" title="Nodo central: H">Centro</button>
                     <button id="indexBtn" title="Abrir índice: I">Índice</button>
                     <button id="expandBtn" title="Expandir o contraer: E">Expandir</button>
-                    <button id="zoomInBtn" title="Acercar: +">+</button>
-                    <button id="zoomOutBtn" title="Alejar: -">−</button>
+                    <button id="zoomInBtn" aria-label="Acercar" title="Acercar: +">+</button>
+                    <button id="zoomOutBtn" aria-label="Alejar" title="Alejar: -">−</button>
                     <button id="liveLayoutBtn" title="Grafo vivo: V">Vivo</button>
                     <div class="toolbar-break"></div>
                     <button id="resetLayoutBtn" title="Rearmar mapa expandido: R">Rearmar</button>
@@ -58,7 +58,7 @@
             </div>
 
             <div class="searchbox" id="searchBox">
-                <input id="searchInput" placeholder="Buscar número, alias o concepto... (S)" autocomplete="off">
+                <input id="searchInput" aria-label="Buscar en el mapa por número, alias o concepto" placeholder="Buscar número, alias o concepto... (S)" autocomplete="off">
                 <div id="results" class="results"></div>
             </div>
             <div class="mobile-browser" id="mobileBrowser"></div>
@@ -89,7 +89,7 @@
             <div id="promptQuestion" class="prompt-question"></div>
         </aside>
         <button class="panel-toggle" id="togglePanelBtn" title="Mostrar panel derecho (P)">Ver panel</button>
-    </div>
+    </main>
 
     <div class="index-modal" id="indexModal" aria-hidden="true">
         <div class="index-card">

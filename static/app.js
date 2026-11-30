@@ -508,7 +508,7 @@ function mostrarVista(nombre, actualizarUrl = true) {
   if (nombre === "casos") cargarCasosProyectos();
   if (nombre === "segunda-vuelta") cargarSegundaVuelta();
   if (nombre === "conexiones") cargarRizomaCasos();
-  if (nombre === "monitoreo") cargarVistaMonitoreo();
+  if (nombre === "monitoreo") { cargarVistaMonitoreo(); cargarTableroMonitoreo(); }
 }
 
 async function navegarPorUrl() {
@@ -4261,7 +4261,7 @@ function renderFichaVotacion(caso) {
         <span>${escapeHtml(ficha.madurez || "Madurez a estimar")}</span>
       </div>
       ${renderProjectSkillChart(caso.diagnostico?.habilidades, { compact: true })}
-      <p class="hint">Lectura automática de la app sobre lo escrito en el proyecto, en el chat con la tutora y en las consultas al docente: no es una nota.</p>
+      <p class="hint">Lectura automática de la app sobre el título, el área, la situación y la propuesta del proyecto: no es una nota.</p>
       ${item("Problema", ficha.problema)}
       ${item("Valor público", ficha.valor_publico)}
       ${item("Datos", ficha.datos)}
@@ -6338,6 +6338,93 @@ async function guardarRetroProyecto() {
   }
 }
 
+// Tablero de seguimiento (sólo la cuenta administradora): lo registrado en Monitoreo, proyecto por proyecto.
+function tableroGrupo(f) {
+  if (f.modo === "piloto") return "Piloto y seguimiento propio";
+  if (f.modo === "cartera") return "Historial (en cartera)";
+  return f.grupo || "Grupo general";
+}
+
+function tableroFilaHtml(f) {
+  const a = f.en_accion;
+  const seguro = a && (a.piloto === true ? String(a.url || "").startsWith("https://") : esDePrototipos(a.url));
+  const enlace = (u, texto) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${texto}</a>`;
+  const enlaces = seguro
+    ? `${enlace(a.url, a.piloto ? "Abrir la aplicación" : "Abrir el prototipo")}${esDePrototipos(a.medicion_url) ? ` · ${enlace(a.medicion_url, "Ver cómo mide")}` : ""}`
+    : f.modo === "cartera" ? "" : f.propio ? "Seguimiento de una herramienta" : "Sin prototipo";
+  const etiquetas = [
+    f.propio ? "Seguimiento propio" : { piloto: "Piloto", prueba: "Modo prueba", cartera: "En cartera" }[f.modo],
+    f.entregado ? "Entregado" : "En curso",
+    f.retirado ? "Dejado por su autor" : "",
+  ].filter(Boolean).map((t) => `<span class="badge badge-neutral">${escapeHtml(t)}</span>`).join(" ");
+  const tipos = Object.entries(f.por_tipo || {}).map(([t, n]) => `${escapeHtml(monitoreoTipoLabel(t))}: ${Number(n)}`).join(" · ");
+  const registros = f.registros
+    ? `<strong>${contar(f.registros, "registro")}</strong> <span>${tipos}</span>`
+    : f.modo === "cartera" ? "" : "<span>Sin registros todavía</span>";
+  const historial = f.historial ? `<span>${contar(f.historial, "registro anterior", "registros anteriores")}, de sólo lectura</span>` : "";
+  const u = f.ultimo;
+  const fecha = u?.fecha ? new Date(u.fecha).toLocaleDateString("es-AR") : "";
+  const ultimo = u ? `<p class="tablero-ultimo">Último (${escapeHtml(fecha)}): ${escapeHtml(monitoreoTipoLabel(u.tipo))} «${escapeHtml(u.titulo || "sin título")}»</p>` : "";
+  const medicion = a?.medicion_texto
+    ? `<details class="tablero-mide"><summary>${a.piloto ? "Cómo se propone medirlo" : "Cómo lo mide el prototipo"}</summary><p>${escapeHtml(a.medicion_texto)}</p></details>`
+    : "";
+  return `<article class="tablero-fila${f.registros ? " con-registros" : ""}">
+    <div class="tablero-cabeza">
+      <h5>Proyecto ${Number(f.proyecto_id)} · ${escapeHtml(f.titulo || "todavía sin título")}</h5>
+      <a class="btn btn-secondary btn-mini" href="#/proyecto-ia/${Number(f.proyecto_id)}">Ver seguimiento</a>
+    </div>
+    <div class="tablero-etiquetas">${etiquetas}</div>
+    <p class="tablero-datos">${[enlaces, registros, historial].filter(Boolean).map((t) => `<span>${t}</span>`).join("")}</p>
+    ${ultimo}${medicion}
+  </article>`;
+}
+
+function tableroListaHtml(filas, grupo, soloConRegistros) {
+  const visibles = filas.filter((f) => (!grupo || tableroGrupo(f) === grupo) && (!soloConRegistros || f.registros || f.historial));
+  if (!visibles.length) return `<div class="empty-state">No hay proyectos para ese filtro.</div>`;
+  const grupos = new Map();
+  visibles.forEach((f) => { const g = tableroGrupo(f); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(f); });
+  return [...grupos].map(([g, lista]) => `<h4>${escapeHtml(g)} <span>(${lista.length})</span></h4>${lista.map(tableroFilaHtml).join("")}`).join("");
+}
+
+function pintarTableroMonitoreo() {
+  const lista = document.getElementById("monitoreo-tablero-lista");
+  const grupo = document.getElementById("monitoreo-tablero-grupo");
+  const solo = document.getElementById("monitoreo-tablero-con-registros");
+  if (lista) lista.innerHTML = tableroListaHtml(state.tableroMonitoreo || [], grupo?.value || "", solo?.checked === true);
+}
+
+async function cargarTableroMonitoreo() {
+  const caja = document.getElementById("monitoreo-tablero");
+  if (!caja) return;
+  const admin = state.currentUser?.rol === "admin";
+  caja.hidden = !admin;
+  if (!admin) return;
+  const resumen = document.getElementById("monitoreo-tablero-resumen");
+  try {
+    const data = await apiFetch("/monitoreo/tablero");
+    state.tableroMonitoreo = data.proyectos || [];
+    const r = data.resumen || {};
+    if (resumen) {
+      resumen.textContent = `${contar(r.proyectos || 0, "proyecto")} con Monitoreo · ${r.con_aplicacion || 0} con prototipo o aplicación · `
+        + `${r.con_registros || 0} con registros en su etapa · ${contar(r.registros || 0, "registro")} (${contar(r.abiertos || 0, "abierto")})`
+        + (r.historial ? ` · ${contar(r.historial, "anterior", "anteriores")} en historial` : "");
+    }
+    const grupo = document.getElementById("monitoreo-tablero-grupo");
+    if (grupo) {
+      const elegido = grupo.value;
+      const nombres = [...new Set(state.tableroMonitoreo.map(tableroGrupo))];
+      grupo.innerHTML = `<option value="">Todos los proyectos</option>${nombres.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}`;
+      grupo.value = nombres.includes(elegido) ? elegido : "";
+    }
+    pintarTableroMonitoreo();
+  } catch (e) {
+    if (resumen) resumen.textContent = `No se pudo cargar el tablero: ${e.message}`;
+  }
+}
+document.getElementById("monitoreo-tablero-grupo")?.addEventListener("change", pintarTableroMonitoreo);
+document.getElementById("monitoreo-tablero-con-registros")?.addEventListener("change", pintarTableroMonitoreo);
+
 function monitoreoTipoLabel(tipo) {
   return { avance: "Avance", riesgo: "Riesgo", decision: "Decisión", indicador: "Indicador", aprendizaje: "Aprendizaje" }[tipo] || tipo;
 }
@@ -6355,14 +6442,20 @@ function monitoreoProyectoHtml(data) {
   const propio = data.puede_registrar === true;
   const delSitio = (u) => esDePrototipos(u);
   const enlace = (u, texto) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${texto}</a>`;
-  const enAccion = p && delSitio(p.url) ? `
+  const esPiloto = p?.piloto === true && String(p.url || "").startsWith("https://");
+  const enAccion = esPiloto ? `
+    <div class="monitoreo-accion">
+      <strong>La aplicación del piloto</strong>
+      <span>${enlace(p.url, "Abrir la aplicación")}</span>
+      <small>${escapeHtml(p.aviso || "")}</small>
+    </div>` : p && delSitio(p.url) ? `
     <div class="monitoreo-accion">
       <strong>${propio ? "Tu proyecto en acción" : "El proyecto en acción"}</strong>
       <span>${enlace(p.url, "Abrir el prototipo")}${delSitio(p.medicion_url) ? ` · ${enlace(p.medicion_url, "Ver cómo mide")}` : ""}</span>
       <small>Datos ficticios, en el entorno de pruebas: lo que pruebes ahí no cambia nada real.</small>
     </div>` : "";
   const fuentes = [];
-  if (p?.medicion_texto) fuentes.push(`<p><span class="section-kicker">Cómo lo mide el prototipo</span> ${escapeHtml(p.medicion_texto)}</p>`);
+  if (p?.medicion_texto) fuentes.push(`<p><span class="section-kicker">${esPiloto ? "Cómo se propone medirlo" : "Cómo lo mide el prototipo"}</span> ${escapeHtml(p.medicion_texto)}</p>`);
   if (data.indicador_propuesto) fuentes.push(`<p><span class="section-kicker">${propio ? "En tu propuesta" : "En la propuesta"}</span> «${escapeHtml(data.indicador_propuesto)}»</p>`);
   const regs = data.indicadores_registrados || [];
   const valor = (v) => (v === null || v === undefined ? "sin valor" : escapeHtml(String(v)));

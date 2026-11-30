@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/gov4action-logo.png" />
   <!-- Bump el ?v= de styles.css y app.js en cada deploy que los toque -- StaticFiles
        no manda cache-control y el navegador puede quedarse con la version vieja. -->
-  <link rel="stylesheet" href="/styles.css?v=20261113-g4a-logo" />
+  <link rel="stylesheet" href="/styles.css?v=20261128-tablero" />
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -78,7 +78,7 @@
             <span class="module-status module-status-operativo">En producción</span>
             <p>Una segunda mirada a tu informe, como una radiografía: te dice qué pudo leer y qué no, te marca lo raro con su celda y vos decidís.</p>
             <div class="course-entry-actions">
-              <button type="button" class="btn btn-primary" data-nav-target="analizar">Entrar a Multilente</button>
+              <button type="button" class="btn btn-primary" data-nav-target="analizar">Entrar a Gov4Action Multilente</button>
               <button type="button" class="btn btn-secondary" data-nav-target="informes">Ver informes</button>
             </div>
             <div class="ruta solo-avanzado" data-ruta="multilente"></div>
@@ -321,7 +321,7 @@
                 <h3>Asistente de formulación y diseño</h3>
                 <p>Usalo para probar si el problema está claro, comparar opciones y revisar qué faltaría antes de decidir si conviene implementar IA. La decisión final es tuya. Trabajá solo con información pública o anonimizada.</p>
                 <p class="hint"><strong>Sobre los archivos:</strong> Incubadora trabaja con el texto que escribís o pegás en este espacio y no recibe adjuntos. Si necesitás analizar un archivo, usá Gov4Action Multilente; su contenido no se transfiere automáticamente a tu proyecto.</p>
-                <p class="hint"><strong>Quién ve qué:</strong> el equipo docente lee tu proyecto, la conversación con la tutora y tus consultas. Si trabajás en equipo, tus integrantes ven y editan el mismo proyecto, con la conversación y las consultas, y cada mensaje lleva el nombre de quien lo escribió. La gente de tu grupo de cursada, que es tu comisión, ve tu caso en la galería —título, área, situación, propuesta, estado y fecha de la última actividad—, sin tu nombre ni las conversaciones o devoluciones<!-- solo-con-votacion -->, y puede votarlo<!-- /solo-con-votacion -->. La tarjeta también muestra cuántos mensajes tuvo tu caso con la tutora y cuántos con el equipo docente (tus consultas y sus respuestas), y lecturas que la app calcula sola, como el avance del caso, la madurez y un índice por habilidad. El índice sale de lo que escribiste en el proyecto, en el chat con la tutora y en tus consultas al docente. Son lecturas automáticas, no una nota.</p>
+                <p class="hint"><strong>Quién ve qué:</strong> el equipo docente lee tu proyecto, la conversación con la tutora y tus consultas. Si trabajás en equipo, tus integrantes ven y editan el mismo proyecto, con la conversación y las consultas, y cada mensaje lleva el nombre de quien lo escribió. La gente de tu grupo de cursada, que es tu comisión, ve tu caso en la galería —título, área, situación, propuesta, estado y fecha de la última actividad—, sin tu nombre ni las conversaciones o devoluciones<!-- solo-con-votacion -->, y puede votarlo<!-- /solo-con-votacion -->. La tarjeta también muestra cuántos mensajes tuvo tu caso con la tutora y cuántos con el equipo docente (tus consultas y sus respuestas), y lecturas que la app calcula sola, como el avance del caso, la madurez y un índice por habilidad. La madurez y el índice salen sólo de lo que se ve en la galería (título, área, situación y propuesta), no de tus conversaciones ni de tus consultas. Son lecturas automáticas, no una nota.</p>
               </div>
               <button id="btn-recargar-proyecto" type="button" class="btn btn-secondary btn-mini">Recargar</button>
             </div>
@@ -422,6 +422,16 @@
           </div>
           <div class="cases-summary cases-summary-static"><strong>Aprendizaje, no evaluación</strong><span>No mide el desempeño de las personas ni compara proyectos entre sí</span></div>
         </div>
+        <section id="monitoreo-tablero" class="card monitoreo-tablero" aria-labelledby="monitoreo-tablero-titulo" hidden>
+          <h3 id="monitoreo-tablero-titulo">Tablero de seguimiento</h3>
+          <p>Lo registrado en Monitoreo, proyecto por proyecto. Es un índice para acompañar: no ordena ni califica proyectos.</p>
+          <p id="monitoreo-tablero-resumen" class="monitoreo-tablero-resumen" role="status">Cargando el tablero…</p>
+          <div class="monitoreo-tablero-filtros">
+            <label for="monitoreo-tablero-grupo">Mostrar <select id="monitoreo-tablero-grupo"></select></label>
+            <label><input type="checkbox" id="monitoreo-tablero-con-registros"> Sólo con registros</label>
+          </div>
+          <div id="monitoreo-tablero-lista"></div>
+        </section>
         <div id="monitoreo-vista-aviso" class="empty-state">
           <p id="monitoreo-vista-aviso-texto">Cargando Monitoreo…</p>
           <button type="button" id="monitoreo-vista-ir" class="btn btn-primary" data-nav-target="proyecto-ia" hidden>Empezar mi proyecto en la Incubadora</button>
@@ -1589,7 +1599,7 @@
   <script src="/errores.js?v=20261022-1"></script>
 <script src="/interpretacion.js?v=20261025-lema-1"></script>
 <script src="/revision-modo.js?v=20261024-respuestas-1"></script>
-<script src="/app.js?v=20261126-dejar-proyecto"></script>
+<script src="/app.js?v=20261128-tablero"></script>
 <dialog id="datos-dialog" style="width:min(1100px,90vw);max-height:85vh;border:1px solid #b8c8d8;border-radius:12px;padding:20px">
 <h2>Datos analizados</h2>
 <p>Consultá los registros procesados que se conservaron. El archivo original no está guardado.</p>

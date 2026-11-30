@@ -26,6 +26,7 @@ import logging
 import math
 import os
 import re
+import unicodedata
 from collections import ChainMap
 from itertools import combinations
 from typing import Any, Callable, Optional
@@ -561,16 +562,74 @@ def _celdas_de(lista) -> list[str]:
     return out
 
 
+_VARIACION = re.compile(r"\bvar(?:\b|\.|iaci)|\bv\.\s*i\.?\s*a\b|\bi\.\s*a\.|interanual|intermensual|crecimiento")
+_SIN_DATO = re.compile(r"[^a-z%]*|(?:s[/.]?d|n[/.]?d|n/a)\.?")
+
+
+def _rotulo(v) -> str:
+    """El texto de una celda si puede ser un rótulo (no un número ni una marca de «sin dato»); si no, vacío."""
+    if not isinstance(v, str):
+        return ""
+    t = unicodedata.normalize("NFKD", v).encode("ascii", "ignore").decode().strip().lower()
+    return "" if _SIN_DATO.fullmatch(t) else t
+
+
+def _es_variacion_porcentual(celdas, col: str, fila: int) -> bool:
+    """Los rótulos que están sobre la celda dicen que la columna es una variación en porcentaje.
+
+    Se toma el encabezado más cercano hacia arriba y, en las filas de grupos («Variación anual» sobre dos
+    columnas combinadas), el rótulo de la izquierda. Una participación o una incidencia en % sí se suman."""
+    inicio = next((f for f in range(fila - 1, 0, -1) if _rotulo(celdas.get(f"{col}{f}"))), None)
+    if inicio is None:
+        return False
+    textos, vacias, i = [], 0, _idx(col)
+    for f in range(inicio, max(0, inicio - 6), -1):
+        v = celdas.get(f"{col}{f}")
+        if isinstance(v, float) and not (v.is_integer() and 1800 <= v <= 2100):
+            break
+        texto = _rotulo(v)
+        if v is None:
+            grupos = [(j, _rotulo(celdas.get(f"{_col(j)}{f}"))) for j in range(max(0, i - 12), i + 13)]
+            grupos = [(j, t) for j, t in grupos if t]
+            if len(grupos) >= 2:
+                texto = next((t for j, t in reversed(grupos) if i - 6 <= j < i), "")
+        if texto:
+            textos.append(texto)
+            vacias = 0
+        else:
+            vacias += 1
+            if vacias > 2:
+                break
+    t = " ".join(textos)
+    return ("%" in t or "porcent" in t) and bool(_VARIACION.search(t)) and "incidencia" not in t
+
+
 def _aplicaciones(rel: dict, celdas: dict) -> list[dict]:
     tipo, apl = rel.get("tipo"), []
+    vistas: dict[str, bool] = {}
 
     def ap(destino, usadas, ok, **extra):
         apl.append(dict(celda=destino, celdas=sorted({destino, *usadas}), ok=bool(ok), **extra))
+
+    def variacion(col: str, filas=None) -> bool:
+        """Columna de variaciones en %: sus valores no se suman, ni entre filas ni entre columnas."""
+        if col not in vistas:
+            filas = filas if filas is not None else _rango_filas(rel)
+            primera = next((f for f in filas if (v := _numero(celdas.get(f"{col}{f}"))) is not None
+                            and not (v.is_integer() and 1800 <= v <= 2100)), None)
+            vistas[col] = primera is not None and _es_variacion_porcentual(celdas, col, primera)
+        return vistas[col]
+
+    # Sólo las sumas y restas: una razón entre dos importes puede dar justamente una variación en %.
+    suma = not re.search(r"[*/]", str(rel.get("expresion") or ""))
 
     if tipo in ("columnas", "filas"):
         if tipo == "columnas":
             destino_col = str(rel.get("destino") or "").strip().upper()
             if not re.fullmatch(r"[A-Z]{1,3}", destino_col):
+                return []
+            usadas_cols = re.findall(r"[A-Z]{1,3}", str(rel.get("expresion") or "").upper())
+            if suma and any(variacion(x) for x in [destino_col, *usadas_cols]):
                 return []
             puntos = [(f"{destino_col}{f}", f, None) for f in _rango_filas(rel)]
         else:
@@ -578,7 +637,8 @@ def _aplicaciones(rel: dict, celdas: dict) -> list[dict]:
                 destino_fila = int(rel.get("destino"))
             except (TypeError, ValueError):
                 return []
-            puntos = [(f"{c}{destino_fila}", None, c) for c in _rango_letras(rel.get("columnas"))]
+            puntos = [(f"{c}{destino_fila}", None, c) for c in _rango_letras(rel.get("columnas"))
+                      if not (suma and variacion(c, [destino_fila]))]
         for destino, f, c in puntos:
             d = _numero(celdas.get(destino))
             if d is None:
@@ -601,11 +661,13 @@ def _aplicaciones(rel: dict, celdas: dict) -> list[dict]:
                 fd, fc = int(rel.get("destino")), int(rel.get("componente"))
             except (TypeError, ValueError):
                 return []
-            pasos = [(f"{c}{fd}", f"{c}{fc}") for c in _rango_letras(rel.get("columnas"))]
+            pasos = [(f"{c}{fd}", f"{c}{fc}") for c in _rango_letras(rel.get("columnas")) if not variacion(c, [fd])]
         else:
             cd = str(rel.get("destino") or "").strip().upper()
             cc = str(rel.get("componente") or "").strip().upper()
             if not (re.fullmatch(r"[A-Z]{1,3}", cd) and re.fullmatch(r"[A-Z]{1,3}", cc)):
+                return []
+            if variacion(cd) or variacion(cc):
                 return []
             pasos = [(f"{cd}{f}", f"{cc}{f}") for f in _rango_filas(rel)]
         for (d0, _), (d1, c1) in zip(pasos, pasos[1:]):
@@ -616,6 +678,8 @@ def _aplicaciones(rel: dict, celdas: dict) -> list[dict]:
             ap(d1, [d0, c1], abs(b - res) <= _tolerancia(b, res, [a, x], False), declarado=b, calculado=round(res, 6))
     elif tipo in ("no_cero", "positivo"):
         for c in _rango_letras(rel.get("columnas")):
+            if tipo == "positivo" and variacion(c):
+                continue  # una variación negativa es normal
             for f in _rango_filas(rel):
                 v = _numero(celdas.get(f"{c}{f}"))
                 if v is not None:
@@ -1014,7 +1078,7 @@ def confirmar(saneamiento: dict, pregunta_id: str, confirma: bool, usuario_id: i
                    for q in mapa.get("preguntas") or [] if q.get("id") == pregunta_id}
     if len(ubicaciones) != 1:
         raise ValueError("La pregunta corresponde a más de una relación. Volvé a analizar el informe antes de responder.")
-    registro = dict(confirma=bool(confirma), usuario_id=usuario_id, fecha=dt.datetime.utcnow().isoformat(timespec="seconds"))
+    registro = dict(confirma=bool(confirma), usuario_id=usuario_id, fecha=dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"))
     mapa["confirmaciones"] = {**(mapa.get("confirmaciones") or {}), pregunta_id: registro}
     mapa["historial_confirmaciones"] = [*(mapa.get("historial_confirmaciones") or []), dict(registro, id=pregunta_id)]
     mapa["preguntas"] = [dict(q, respuesta=bool(confirma)) if q.get("id") == pregunta_id else q

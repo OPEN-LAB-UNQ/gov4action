@@ -174,7 +174,7 @@ def decidir(db: Session, caso: models.CasoBiblioteca, decision: Decision, usuari
                 raise ValueError("Cambió la respuesta humana de la señal; volvé a proponer el caso")
     caso.estado = "aprobado" if decision.aprobar else "rechazado"
     caso.revisado_por_id = usuario_id
-    caso.decidido_en = dt.datetime.utcnow()
+    caso.decidido_en = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     caso.evidencia = {**caso.evidencia, "decision_fundamento": decision.fundamento.strip()}
     db.flush()
     return caso

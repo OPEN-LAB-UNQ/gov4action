@@ -301,8 +301,9 @@ def _habilidades_proyecto(texto: str, diagnostico_base: dict[str, Any] | None = 
     return {"escala": "1-5", "promedio": promedio, "ejes": ejes, "prioridad": debiles, "lectura": lectura}
 
 
-def _diagnostico_proyecto(proyecto: models.ProyectoIA) -> dict[str, Any]:
-    texto = _texto_diagnostico(proyecto)
+def _diagnostico_proyecto(proyecto: models.ProyectoIA, solo_publicado: bool = False) -> dict[str, Any]:
+    # En la galería las lecturas salen sólo de lo que el grupo puede ver: ni conversaciones ni consultas privadas.
+    texto = _texto_caso(proyecto) if solo_publicado else _texto_diagnostico(proyecto)
     contexto = bool(proyecto.titulo or proyecto.organismo_area or proyecto.situacion)
     problema_definido = contexto and len((proyecto.situacion or "").strip()) >= 80
     evidencia = _contiene(texto, ("demora", "error", "reclamo", "duplic", "trazabilidad", "pendiente", "tiempo", "volumen", "riesgo", "criterio", "dato", "expediente", "buzon", "buzón", "indicador"))
@@ -1450,6 +1451,9 @@ def _respuesta_ia(db: Session, proyecto: models.ProyectoIA, mensaje: str) -> str
         equipo_activo = equipos.tiene_equipo(proyecto)
         if equipo_activo:
             messages.append({"role": "system", "content": equipos.nota_tutora(proyecto)})
+            # Las fuentes se anonimizan acá para que la verificación de citas compare contra lo mismo que vio la IA.
+            for fuente in memoria["fuentes"].values():
+                fuente["texto"] = equipos.sin_nombres(proyecto, fuente["texto"])
         contexto = []
         if proyecto.titulo:
             contexto.append(f"Titulo tentativo: {proyecto.titulo}")
@@ -1487,7 +1491,7 @@ def _respuesta_ia(db: Session, proyecto: models.ProyectoIA, mensaje: str) -> str
                 role = "user"
                 content = item.contenido
                 if equipo_activo and item.usuario is not None:
-                    content = f"[{equipos.nombre(item.usuario)}] {content}"
+                    content = f"[{equipos.alias(proyecto, item.usuario)}] {content}"
             if len(content) > MAX_MENSAJE_CHARS:
                 content = content[:MAX_MENSAJE_CHARS] + " […mensaje acotado para el asistente]"
             messages.append({"role": role, "content": content})
@@ -1514,6 +1518,10 @@ def _respuesta_ia(db: Session, proyecto: models.ProyectoIA, mensaje: str) -> str
         else:
             messages.append({"role": "system", "content": RECORDATORIO_SIN_PREGUNTA if _sin_preguntas(proyecto, mensaje) else RECORDATORIO_FORMA})
 
+        if equipo_activo:
+            # Los nombres de quienes integran el equipo no salen hacia el proveedor.
+            messages = [{**m, "content": equipos.sin_nombres(proyecto, m["content"])} for m in messages]
+
         client = OpenAI(api_key=settings.openai_api_key, timeout=35, max_retries=0)
         resp = client.chat.completions.create(
             model=settings.openai_model,
@@ -1538,7 +1546,10 @@ def _respuesta_ia(db: Session, proyecto: models.ProyectoIA, mensaje: str) -> str
                        for c in _checkpoint_propuesta(proyecto)["criterios"]}
             pertinencia = memoria_tutora.comprobar_pertinencia(
                 client, settings.openai_model_verificador_incubadora, contenido, memoria)
-            return memoria_tutora.render_revision(contenido, memoria, estados, pertinencia=pertinencia)
+            informe = memoria_tutora.render_revision(contenido, memoria, estados, pertinencia=pertinencia)
+            return equipos.con_nombres(proyecto, informe) if equipo_activo else informe
+        if equipo_activo:
+            contenido = equipos.con_nombres(proyecto, contenido)
         return _respuesta_sin_insistencia(_corregir_guardado(contenido) or _fallback_respuesta(mensaje, proyecto), proyecto, mensaje)
     except Exception:
         if revision_completa:
@@ -2048,7 +2059,7 @@ def listar_casos_companeros(
     for idx, proyecto in enumerate(visibles, start=1):
         mensajes = proyecto.mensajes or []
         conteos = _conteos_interacciones(list(mensajes))
-        diagnostico = _diagnostico_proyecto(proyecto)
+        diagnostico = _diagnostico_proyecto(proyecto, solo_publicado=True)
         etiqueta = _etiqueta_caso(proyecto.titulo, proyecto.organismo_area, proyecto.situacion)
         salida.append({
             "id": proyecto.id,

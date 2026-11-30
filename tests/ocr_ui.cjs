@@ -26,3 +26,9 @@ test('CSV revisado: punto y coma, coma decimal, sin miles, nombre (revisado)',()
  assert.ok(R.csvRevisado(['A','B'],[['x','1,234.56']],'en').endsWith('x;1234,56\r\n'));
  assert.equal(R.nombreRevisado('C:\\docs\\gpsdn_2001-2020.pdf'),'gpsdn_2001-2020 (revisado).csv');
 });
+test('un total en porcentaje no suma las columnas de importes (igual que ocr_local.py)',()=>{
+ const enc=['Período','Total (millones)','PP (millones)','MOA (millones)','Total v.ia. %','PP v.ia. %'];
+ assert.ok(!R.celdasDudosas(enc,[['Enero','30','10','20','9,3','-5,7'],['Febrero','32','11','21','10,6','13,1']]).some(x=>/No suma/.test(x.motivo)));
+ const m=R.celdasDudosas(['Período','PP','MOA','Total'],[['Enero','10','20','30'],['Febrero','11','21','99']]).filter(x=>/No suma/.test(x.motivo));
+ assert.deepEqual(m.map(x=>[x.fila,x.columna]),[[1,3]]);
+});

@@ -13,7 +13,7 @@ def test_quien_ve_que_nombra_los_conteos_y_las_lecturas_automaticas():
     t = _texto("static", "index.html")
     assert "que es tu comisión" in t and "estado y fecha de la última actividad" in t
     assert "cuántos con el equipo docente (tus consultas y sus respuestas)" in t
-    assert "en el chat con la tutora y en tus consultas al docente" in t and "Son lecturas automáticas, no una nota" in t
+    assert "salen sólo de lo que se ve en la galería" in t and "Son lecturas automáticas, no una nota" in t
 
 
 def test_presentacion_nombra_los_conteos_y_las_lecturas_automaticas():
@@ -22,7 +22,7 @@ def test_presentacion_nombra_los_conteos_y_las_lecturas_automaticas():
 
 
 def test_la_tarjeta_aclara_que_el_indice_es_automatico():
-    assert "en el chat con la tutora y en las consultas al docente: no es una nota" in _texto("static", "app.js")
+    assert "sobre el título, el área, la situación y la propuesta del proyecto: no es una nota" in _texto("static", "app.js")
 
 
 def test_la_separacion_de_la_comision_2_es_controlada_y_reversible():

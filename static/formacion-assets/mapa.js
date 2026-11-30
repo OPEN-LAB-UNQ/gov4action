@@ -503,6 +503,8 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
             if (!graph) return;
             const visible = visibleNodes();
             const visibleIds = new Set(visible.map((node) => node.id));
+            // El dibujo se rehace entero: se recuerda qué nodo tenía el foco del teclado para devolvérselo.
+            const focusedId = nodesLayer.contains(document.activeElement) ? document.activeElement.getAttribute("data-node-id") : null;
             linksLayer.innerHTML = "";
             nodesLayer.innerHTML = "";
 
@@ -523,6 +525,7 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
                     transform: `translate(${node.initialPosition.x} ${node.initialPosition.y})`,
                     tabindex: "0",
                     role: "button",
+                    "data-node-id": node.id,
                     "aria-label": node.title
                 });
                 const color = categoryColors[node.category] || "#94a3b8";
@@ -600,6 +603,12 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
                     }
                     activateNode(node.id);
                 });
+                wrap.addEventListener("keydown", (event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    activateNode(node.id);
+                });
                 wrap.addEventListener("pointerdown", (event) => {
                     event.stopPropagation();
                     nodeDrag = {
@@ -621,6 +630,7 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
                     centerNode(node.id);
                 });
                 nodesLayer.appendChild(wrap);
+                if (node.id === focusedId) wrap.focus({ preventScroll: true });
             });
         }
 
@@ -824,9 +834,7 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
             }
         }
 
-        function stepLayoutSimulation() {
-            simulationFrame = requestAnimationFrame(() => {
-                simulationFrame = null;
+        function layoutTick() {
                 const visible = visibleNodes();
                 const relations = visibleRelations();
                 const mobile = window.matchMedia("(max-width: 980px)").matches;
@@ -884,8 +892,21 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
                     node.initialPosition.y += Math.max(-18, Math.min(18, node.vy));
                 });
 
-                scheduleRenderGraph();
                 simulationAlpha *= liveLayout ? 0.992 : 0.955;
+        }
+
+        function stepLayoutSimulation() {
+            if (!liveLayout && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                // Con movimiento reducido se calcula la posición final y se dibuja una sola vez.
+                while (simulationAlpha > 0.018) layoutTick();
+                scheduleRenderGraph();
+                saveState();
+                return;
+            }
+            simulationFrame = requestAnimationFrame(() => {
+                simulationFrame = null;
+                layoutTick();
+                scheduleRenderGraph();
                 if (liveLayout || simulationAlpha > 0.018) {
                     stepLayoutSimulation();
                 } else {
@@ -1099,6 +1120,11 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
         document.getElementById("exampleBtn")?.addEventListener("click", () => {
             document.getElementById("exampleBox")?.classList.toggle("open");
         });
+        document.querySelector(".skip")?.addEventListener("click", (event) => {
+            // Sin esto el enlace cambiaría el #nodo de la dirección.
+            event.preventDefault();
+            document.getElementById("contenido").focus();
+        });
         document.getElementById("zoomInBtn").addEventListener("click", () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1.16));
         document.getElementById("zoomOutBtn").addEventListener("click", () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 0.86));
         document.getElementById("liveLayoutBtn").addEventListener("click", () => toggleLiveLayout());
@@ -1143,7 +1169,7 @@ function showRelationInsight(r){const i=relationInsights[relationKey(r.source.id
             if (event.target.tagName === "INPUT" && event.key !== "Escape") return;
             if (event.key === "ArrowLeft") navigateRoute(-1);
             if (event.key === "ArrowRight") navigateRoute(1);
-            if (event.key === " ") { event.preventDefault(); centerNode(selectedId); }
+            if (event.key === " " && !event.target.closest?.("button, a, [role=button]")) { event.preventDefault(); centerNode(selectedId); }
             if (event.key.toLowerCase() === "h") navigateToNode(graph.centralNodeId, { scale: 0.78 });
             if (event.key.toLowerCase() === "i") { renderIndex(); document.getElementById("indexModal")?.classList.add("open"); }
             if (event.key.toLowerCase() === "f") togglePresentation();

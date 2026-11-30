@@ -7007,6 +7007,7 @@ details.project-r1-card[open] > summary, details.project-monitoreo-card[open] > 
 .account-menu { position: relative; }
 .account-menu > summary { cursor: pointer; }
 .account-panel { position: absolute; right: 0; top: 1.9rem; z-index: 30; width: min(320px, 86vw); display: grid; gap: 10px; padding: 12px; background: #fff; color: #2b2224; border: 1px solid #e6d9dc; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.app-header .account-panel p { color: var(--gris-700); }  /* sin esto heredan el blanco del encabezado */
 .account-form { display: grid; gap: 8px; }
 .account-form label { display: grid; gap: 4px; font-size: .85rem; }
 .account-form input { padding: 6px 8px; border: 1px solid #cdbfc2; border-radius: 6px; }
@@ -7088,6 +7089,19 @@ main.content:focus { outline: none; }
 .aprendizaje-plegable > summary { font-weight: 700; color: var(--gris-700); }
 .cases-toolbar input[type="search"] { padding: 8px 10px; border: 1px solid var(--gris-300); border-radius: var(--radio-sm); font: inherit; }
 
+/* Con el encabezado en columna, «Mi cuenta» puede quedar a la izquierda: el panel se ancla al encabezado. */
+@media (max-width: 820px) {
+  header.app-header { position: relative; }
+  .account-menu { position: static; }
+  .account-panel { left: auto; right: 12px; top: 100%; }
+}
+
+/* Tablas anchas de «Actividad»: se desplazan dentro de su tarjeta y no ensanchan la página. */
+@media (max-width: 820px) {
+  #actividad-proyectos-ia, #actividad-usuarios, #admin-usuarios, #actividad-informes { overflow-x: auto; }
+  .pedagogical-table { display: block; overflow-x: auto; }
+}
+
 @media (max-width: 600px) {
   /* Encabezado en dos filas cortas: marca y, debajo, acciones chicas. El correo pasa a «Mi cuenta». */
   header.app-header { position: relative; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; }
@@ -7095,9 +7109,12 @@ main.content:focus { outline: none; }
   .app-header .brand-mark { width: 32px; height: 32px; }
   .app-header h1 { font-size: var(--fs-base); }
   .app-header .brand p { display: none; }
-  .header-side { width: 100%; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 6px; }
+  /* Dos renglones: el modo y, debajo, los enlaces. En uno solo, «Salir» quedaba fuera de la pantalla. */
+  .header-side { width: 100%; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 3px 6px; }
+  .header-side::after { content: ""; flex: 0 0 100%; }
+  .header-side .about-link, .header-side .account-menu, .header-side .logout-link { order: 1; }
   .header-side .user-pill { display: none; }
-  .about-link, .logout-link, .account-menu > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 9px; font-size: var(--fs-xs); }
+  .about-link, .logout-link, .account-menu > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 8px; font-size: var(--fs-xs); }
   .account-menu { position: static; }
   .account-menu > summary { list-style: none; color: rgba(255,255,255,0.88); font-weight: 700; border: 1px solid rgba(255,255,255,0.24); border-radius: var(--radio-sm); }
   .account-menu > summary::-webkit-details-marker { display: none; }
@@ -7268,3 +7285,21 @@ details.project-monitoreo-card.monitoreo-pantalla > summary { display: none; }
 
 /* 14/11/2026: «Gov4Action» con el 4 destacado también en la barra oscura (naranja más claro para el contraste). */
 .app-header .brand-four { color:#ff9a3d; }
+
+/* Tablero de seguimiento de Monitoreo (cuenta administradora). */
+.monitoreo-tablero { margin-bottom: 18px; }
+.monitoreo-tablero[hidden] { display: none; }
+.monitoreo-tablero-resumen { font-weight: 600; }
+.monitoreo-tablero-filtros { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 10px 0; }
+.monitoreo-tablero-filtros label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.monitoreo-tablero-filtros select { width: auto; max-width: 100%; }
+.monitoreo-tablero h4 { margin: 18px 0 8px; }
+.monitoreo-tablero h4 span { font-weight: 400; color: var(--gris-500); }
+.tablero-fila { border: 1px solid var(--gris-200); border-radius: var(--radio-sm); padding: 10px 12px; margin-bottom: 8px; display: grid; gap: 6px; min-width: 0; }
+.tablero-fila.con-registros { background: var(--gris-100); }
+.tablero-cabeza { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+.tablero-cabeza h5 { margin: 0; font-size: var(--fs-sm); flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.tablero-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
+.tablero-datos { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-size: var(--fs-sm); }
+.tablero-ultimo, .tablero-mide { margin: 0; font-size: var(--fs-xs); color: var(--gris-700); overflow-wrap: anywhere; }
+.tablero-mide summary { cursor: pointer; }

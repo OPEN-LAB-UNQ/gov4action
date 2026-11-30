@@ -212,6 +212,10 @@ def _es_total(texto):
     return _sin_acentos(texto).startswith("total")
 
 
+def _es_porcentaje(rotulo):
+    return "%" in rotulo or "porc" in _sin_acentos(rotulo)
+
+
 def _decimales(t):
     return len(t.split(".")[1]) if "." in t else 0
 
@@ -256,7 +260,7 @@ def celdas_dudosas(encabezado, filas, formato=None):
     valores = [[numero(c, "en" if formato == "en" else "es") for c in f] for f in filas]
     sumables = [
         j for j in range(ancho)
-        if j not in periodos and "%" not in rotulos[j] and "porc" not in _sin_acentos(rotulos[j])
+        if j not in periodos and not _es_porcentaje(rotulos[j])
         and not _es_total(rotulos[j]) and sum(1 for v in valores if j < len(v) and v[j] is not None) >= 2
     ]
 
@@ -332,7 +336,8 @@ def celdas_dudosas(encabezado, filas, formato=None):
                         and abs(sum(float(v) for v in superiores) - float(total)) <= tolerancia(superiores, total)):
                     continue
                 marcar(i, j, f"No suma: las filas de arriba dan {_fmt_es(suma, partes)} y el total dice {celda_txt(filas[i][j])}.")
-    for jt in [j for j in range(ancho) if _es_total(rotulos[j]) and j not in periodos]:
+    # «Total v.ia. %» no es el total de las columnas de importes que la preceden: es otra magnitud.
+    for jt in [j for j in range(ancho) if _es_total(rotulos[j]) and j not in periodos and not _es_porcentaje(rotulos[j])]:
         partes_j = [j for j in sumables if j < jt]
         if len(partes_j) < 2:
             continue

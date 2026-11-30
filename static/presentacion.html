@@ -1357,9 +1357,12 @@
 @media(max-width:480px) { .brand { font-size:1rem; gap:5px; } .g4a-symbol { width:44px; flex-basis:44px; } }
 
 body.page-detail, body.page-landing { --blue:#285bb4; --blue-soft:#edf3ff; --ink:#10234f; --ink-2:#405475; --paper:#f7f9fd; --amber:#a8430c; --amber-soft:#fff2e7; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 16px; top: 12px; z-index: 200; background: #fff; color: #10234f; padding: 8px 12px; border-radius: 8px; }
 </style>
 </head>
 <body>
+  <a class="skip" href="#contenido">Ir al contenido</a>
   <script src="/presentacion-theme.js?v=20260919-ux"></script>
   <header class="site-header">
     <div class="wrap">
@@ -1377,6 +1380,7 @@ body.page-detail, body.page-landing { --blue:#285bb4; --blue-soft:#edf3ff; --ink
     </div>
   </header>
 
+  <span id="contenido" tabindex="-1"></span>
   <main>
     <section class="hero landing-only" id="inicio">
       <div class="wrap">

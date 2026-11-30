@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import re
 
+from services import equipos
+
 CRITERIOS = {
     "problema": "Problema", "usuarios": "Usuarios", "evidencia": "Evidencia",
     "datos": "Datos", "flujo": "Flujo", "rol_ia": "Rol de IA", "supervision": "Supervisión",
@@ -100,7 +102,7 @@ def fuentes_participante(proyecto):
         clave = f"aporte_{getattr(m, 'id', None) or 'local_' + str(i)}"
         origen = "mensaje del participante"
         if en_equipo and getattr(m, "usuario", None) is not None:
-            origen = f"mensaje de {(m.usuario.nombre or '').strip() or 'un integrante'} (integrante del equipo)"
+            origen = f"mensaje de {equipos.alias(proyecto, m.usuario)} (integrante del equipo)"
         elegidos.append((clave, {"texto": fragmento, "origen": origen, "aclaracion": aclaracion}))
     # El orden permite preferir el aporte más reciente cuando amplía o corrige a uno anterior (0.10.63).
     for orden, (_, fuente) in enumerate(reversed(elegidos), 1):

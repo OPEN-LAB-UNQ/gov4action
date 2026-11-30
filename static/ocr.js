@@ -34,6 +34,7 @@ function columnasPeriodo(encabezado,filas){
  return out;
 }
 const esTotal=t=>sinAcentos(t).startsWith('total');
+const esPorcentaje=t=>t.includes('%')||sinAcentos(t).includes('porc');
 const decimales=t=>t.includes('.')?t.split('.')[1].length:0;
 function variosNumeros(t){return String(t??'').split(/\s+/).filter(x=>NUMERO_SUELTO.test(x)).length>=2;}
 function fmtEs(valor,partes){const dec=Math.max(0,...partes.map(decimales));return Number(valor).toLocaleString('es-AR',{minimumFractionDigits:dec,maximumFractionDigits:dec});}
@@ -92,7 +93,7 @@ function celdasDudosas(encabezado,filas,formato){
  const fmt=formato==='en'?'en':'es';
  const valores=filas.map(f=>f.map(c=>numeroTabla(c,fmt)));
  const sumables=[];
- for(let j=0;j<ancho;j++){if(periodos.has(j)||rotulos[j].includes('%')||sinAcentos(rotulos[j]).includes('porc')||esTotal(rotulos[j]))continue;if(valores.filter(v=>v[j]!=null).length>=2)sumables.push(j);}
+ for(let j=0;j<ancho;j++){if(periodos.has(j)||esPorcentaje(rotulos[j])||esTotal(rotulos[j]))continue;if(valores.filter(v=>v[j]!=null).length>=2)sumables.push(j);}
  const tol=(partes,total)=>{const unidad=10**-Math.max(0,...partes.concat([total]).map(decimales));return Math.max(0.5*unidad*(partes.length+1),Math.abs(Number(total))*0.001);};
  const rotulosFila=filas.map(f=>{const rot=f.map((c,j)=>[c,j]).find(([c,j])=>!periodos.has(j)&&limpio(c)&&numeroTabla(c,'es')==null&&numeroTabla(c,'en')==null);return rot?limpio(rot[0]):'';});
  const codigos=codigosJerarquia(rotulosFila);
@@ -129,7 +130,7 @@ function celdasDudosas(encabezado,filas,formato){
     if(sup.length>=2&&sup.every(v=>v!=null)&&Math.abs(sup.reduce((s,x)=>s+Number(x),0)-Number(total))<=tol(sup,total))continue;
     marcar(i,j,`No suma: las filas de arriba dan ${fmtEs(suma,partes)} y el total dice ${limpio(filas[i][j])}.`);}}
  });
- for(let jt=0;jt<ancho;jt++){if(!esTotal(rotulos[jt])||periodos.has(jt))continue;const pj=sumables.filter(j=>j<jt);if(pj.length<2)continue;
+ for(let jt=0;jt<ancho;jt++){if(!esTotal(rotulos[jt])||periodos.has(jt)||esPorcentaje(rotulos[jt]))continue;const pj=sumables.filter(j=>j<jt);if(pj.length<2)continue;
   valores.forEach((v,i)=>{const total=v[jt];const partes=pj.map(j=>v[j]).filter(x=>x!=null);if(total==null||partes.length<2)return;const suma=partes.reduce((s,x)=>s+Number(x),0);
    if(Math.abs(suma-Number(total))>tol(partes,total))marcar(i,jt,`No suma: las columnas de la fila dan ${fmtEs(suma,partes)} y el total dice ${limpio(filas[i][jt])}.`);});}
  return dudosas;

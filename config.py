@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.1"
     ollama_base_url: str = "http://127.0.0.1:11434"
     monitoreo_proyecto_id: Optional[int] = None  # Piloto habilitado expresamente por el responsable.
+    # La aplicación que usa el piloto (dirección https) y cómo se propone medirlo. Monitoreo sólo la enlaza.
+    monitoreo_piloto_url: str = ""
+    monitoreo_piloto_medicion: str = ""
     # 0.10.85: proyectos de seguimiento propio de las herramientas (ids separados por coma): Monitoreo registra su
     # avance, riesgos, decisiones e indicadores, sin que cuenten como el piloto ni como proyecto ganador.
     monitoreo_proyectos_propios: str = ""

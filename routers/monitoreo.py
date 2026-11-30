@@ -17,11 +17,11 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 import models
 from config import settings
-from core.auth import get_current_user
+from core.auth import get_current_user, require_admin
 from database import get_db
 from routers.aprendizajes import _redactar_aprendizaje
 from services import actividad as actividad_svc
@@ -257,6 +257,67 @@ def mi_monitoreo(
         modo = "prueba" if grupos.de(usuario) in grupos_prueba() else "cartera"
         return {"proyecto_id": None, "modo": modo, "alcance": ALCANCE[modo], "puede_registrar": False}
     return listar_monitoreo(proyecto.id, db, usuario)
+
+
+_ORDEN_MODO = {"piloto": 0, "prueba": 1, "cartera": 2}
+
+
+def _fila_tablero(proyecto: models.ProyectoIA, registros: list[models.RegistroMonitoreo]) -> dict[str, Any]:
+    modo = _modo(proyecto)
+    etapa = [r for r in registros if _etapa(r) == modo] if modo != "cartera" else []
+    por_tipo: dict[str, int] = {}
+    for r in etapa:
+        por_tipo[r.tipo] = por_tipo.get(r.tipo, 0) + 1
+    accion = prototipos_incubadora.en_accion(proyecto.id) if modo != "cartera" else None
+    ultimo = (etapa or registros)[-1] if registros else None
+    return {
+        "proyecto_id": proyecto.id,
+        "titulo": (proyecto.titulo or "").strip(),
+        "grupo": grupos.de(proyecto.usuario),
+        "modo": modo,
+        "propio": _propio(proyecto),
+        "entregado": proyecto.estado == "entregado",
+        "retirado": equipos.retirado(proyecto),
+        "en_accion": ({k: accion.get(k) for k in ("url", "medicion_url", "medicion_texto")} | {"piloto": bool(accion.get("piloto"))})
+        if accion else None,
+        "registros": len(etapa),
+        "historial": len(registros) - len(etapa),
+        "por_tipo": por_tipo,
+        "abiertos": sum(1 for r in etapa if r.estado in ("abierto", "en_curso")),
+        "ultimo": {"tipo": ultimo.tipo, "titulo": _redactar_aprendizaje(ultimo.titulo), "etapa": _etapa(ultimo),
+                   "fecha": ultimo.creado_en.isoformat() if ultimo.creado_en else None} if ultimo else None,
+    }
+
+
+@router.get("/tablero")
+def tablero_monitoreo(
+    db: Session = Depends(get_db),
+    usuario: models.Usuario = Depends(require_admin),
+):
+    """Tablero de seguimiento, sólo para la cuenta administradora: cada proyecto con Monitoreo habilitado (piloto,
+    seguimiento propio o modo prueba) y los que conservan registros. Es un índice para acompañar: el orden es por
+    etapa, grupo y número de proyecto, nunca por actividad, y no califica ni compara. Sólo lee."""
+    por_proyecto: dict[int, list[models.RegistroMonitoreo]] = {}
+    for r in db.query(models.RegistroMonitoreo).order_by(models.RegistroMonitoreo.creado_en, models.RegistroMonitoreo.id):
+        por_proyecto.setdefault(r.proyecto_id, []).append(r)
+    filas = []
+    for p in db.query(models.ProyectoIA).options(joinedload(models.ProyectoIA.usuario)).order_by(models.ProyectoIA.id):
+        registros = por_proyecto.get(p.id, [])
+        if _modo(p) == "cartera" and not registros:
+            continue
+        filas.append(_fila_tablero(p, registros))
+    filas.sort(key=lambda f: (_ORDEN_MODO[f["modo"]], f["propio"], f["grupo"] or "", f["proyecto_id"]))
+    return {
+        "proyectos": filas,
+        "resumen": {
+            "proyectos": sum(1 for f in filas if f["modo"] != "cartera"),
+            "con_aplicacion": sum(1 for f in filas if f["en_accion"]),
+            "con_registros": sum(1 for f in filas if f["registros"]),
+            "registros": sum(f["registros"] for f in filas),
+            "abiertos": sum(f["abiertos"] for f in filas),
+            "historial": sum(f["historial"] for f in filas),
+        },
+    }
 
 
 @router.post("/proyecto/{proyecto_id}")

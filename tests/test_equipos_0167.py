@@ -105,7 +105,7 @@ class _OpenAIFalso:
         return SimpleNamespace(choices=[SimpleNamespace(message=mensaje, finish_reason="stop")])
 
 
-def test_la_tutora_sabe_quien_aporto_que(entorno, monkeypatch):
+def test_la_tutora_sabe_quien_aporto_que_sin_recibir_nombres(entorno, monkeypatch):
     client, db = entorno
     _sembrar(db)
     _sumar(client, "dos@example.test")
@@ -115,10 +115,24 @@ def test_la_tutora_sabe_quien_aporto_que(entorno, monkeypatch):
     _como(client, db, 2)
     assert client.post("/proyectos-ia/mio/mensajes", json={"mensaje": "El área tarda unos cinco días en responder."}).status_code == 200
     contenidos = [m["content"] for m in _OpenAIFalso.pedidos[-1]]
-    assert any("Este proyecto es de un equipo: Una y Dos" in c for c in contenidos)
-    assert any(c.startswith("[Dos] El área tarda") for c in contenidos)
+    assert any("Este proyecto es de un equipo: Integrante 1 y Integrante 2" in c for c in contenidos)
+    assert any(c.startswith("[Integrante 2] El área tarda") for c in contenidos)
+    assert not any("[Dos]" in c or "Una y Dos" in c or "mensaje de Dos" in c for c in contenidos)
     fuentes = memoria_incubadora.fuentes_participante(db.get(models.ProyectoIA, 1))["fuentes"]
-    assert any(f["origen"] == "mensaje de Dos (integrante del equipo)" for f in fuentes.values())
+    assert any(f["origen"] == "mensaje de Integrante 2 (integrante del equipo)" for f in fuentes.values())
+
+
+def test_el_nombre_completo_no_sale_y_la_respuesta_lo_recupera():
+    from services import equipos
+
+    abre = SimpleNamespace(id=1, nombre="Persona Ejemplo Una")
+    suma = SimpleNamespace(id=2, nombre="Persona Ejemplo Dos")
+    proyecto = SimpleNamespace(usuario=abre, usuario_id=1, integrantes=[SimpleNamespace(usuario=suma, usuario_id=2)])
+    saliente = equipos.sin_nombres(proyecto, "Como dijo persona ejemplo dos, falta el dato. Lo sabe Persona Ejemplo Una.")
+    assert saliente == "Como dijo Integrante 2, falta el dato. Lo sabe Integrante 1."
+    assert equipos.con_nombres(proyecto, "Integrante 2 aportó el plazo; Integrante 7 no existe.") == (
+        "Persona Ejemplo Dos aportó el plazo; Integrante 7 no existe.")
+    assert equipos.alias(proyecto, SimpleNamespace(id=9)) == "Integrante anterior"
 
 
 def test_solo_quien_abrio_suma_integrantes(entorno):

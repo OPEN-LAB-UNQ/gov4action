@@ -45,9 +45,9 @@ def entorno():
 
 
 def test_tabla_de_prototipos():
-    assert len(prototipos.PROTOTIPOS) == 15
-    assert set(prototipos.PROTOTIPOS) == {59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 74, 78}
-    assert len(set(prototipos.PROTOTIPOS.values())) == 15  # un prototipo por proyecto
+    assert len(prototipos.PROTOTIPOS) == 16
+    assert set(prototipos.PROTOTIPOS) == {59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73, 74, 78}
+    assert len(set(prototipos.PROTOTIPOS.values())) == 16  # un prototipo por proyecto
     for numero in prototipos.PROTOTIPOS:
         enlace = prototipos.de(numero)
         assert enlace["url"].startswith(prototipos.SITIO + "/") and enlace["url"].endswith("/")

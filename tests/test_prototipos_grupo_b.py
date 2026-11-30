@@ -5,13 +5,14 @@ from services import prototipos_incubadora as pi
 
 
 def test_tabla_de_grupo_b():
-    assert len(pi.PROTOTIPOS_GRUPO_B) == 32
-    assert len(set(pi.PROTOTIPOS_GRUPO_B.values())) == 32
+    assert len(pi.PROTOTIPOS_GRUPO_B) == 35
+    assert len(set(pi.PROTOTIPOS_GRUPO_B.values())) == 35
     assert not set(pi.PROTOTIPOS_GRUPO_B) & set(pi.PROTOTIPOS)
-    assert not {117, 120, 122} & set(pi.PROTOTIPOS_GRUPO_B)  # sin contenido: sin prototipo
     assert pi.de(79)["url"] == "https://proyectos-grupo-b.example.org/lotes-de-informacion-salarial/"
     assert pi.de(66)["url"].startswith(pi.SITIO + "/")
-    assert pi.de(117) is None
+    assert pi.de(117)["url"].endswith("/consistencia-liquidaciones-de-haberes/")
+    assert pi.de(120)["url"] == f"{pi.SITIO_GRUPO_B}/reporte-mensual-de-ingresos/"
+    assert pi.de(122)["url"] == f"{pi.SITIO_GRUPO_B}/seguimiento-de-despliegues/"
     assert {i for ids in pi.BASES_GRUPO_B.values() for i in ids} == set(pi.PROTOTIPOS_GRUPO_B)
     assert set(pi.BASES_GRUPO_B) <= {clave for clave, _, _ in pi.BASES}
 
