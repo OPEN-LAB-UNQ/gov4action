@@ -17,6 +17,7 @@ from openpyxl.utils import get_column_letter
 
 from . import periodos as P
 from .comun import es_numero, mad, normalizar
+from .conciliacion import relacion_corroborada
 from .modelo import es_total
 
 NO_SUMABLE = re.compile(
@@ -405,7 +406,12 @@ def identidades(c):
     ventas = _fila(c, r"^ventas|^ingresos por (?:ventas|servicios)", r"costo")
     costo = _fila(c, r"^costo de (?:las|los)? ?(?:ventas|servicios|mercader)")
     bruto = _fila(c, r"^resultado bruto|^utilidad bruta|^margen bruto")
+    exporta = _fila(c, r"^(?:total (?:de )?)?exportaciones(?: totales)?$")
+    importa = _fila(c, r"^(?:total (?:de )?)?importaciones(?: totales)?$")
+    saldo = _fila(c, r"^(?:saldo(?: comercial)?|balanza comercial)$")
     reglas = []
+    if saldo and exporta and importa:
+        reglas.append(("saldo_comercial_no_cierra", saldo, [exporta, importa], "Saldo = Exportaciones − Importaciones"))
     if activo and pasivo and pn:
         reglas.append(("activo_distinto_pasivo_mas_pn", activo, [pasivo, pn], "Total del activo = Total del pasivo + Total del patrimonio neto"))
     if pasivo_pn and pasivo and pn:
@@ -424,6 +430,8 @@ def identidades(c):
             suma = sum(vals)
             if regla == "resultado_bruto_no_cierra" and vals[1] > 0:
                 suma = vals[0] - vals[1]  # costo presentado en positivo
+            if regla == "saldo_comercial_no_cierra" and vals[1] > 0:
+                suma = vals[0] - vals[1]  # importaciones presentadas en positivo
             tol = _tolerancia([declarado] + vals, len(vals))
             dif = declarado - suma
             if abs(dif) <= tol:
@@ -436,6 +444,65 @@ def identidades(c):
                     "diferencia_con_signo": dif, "diferencia_porcentual": rel * 100},
                    participantes=[c.ref(p, x["idx"]) for p in partes],
                    accion="Identificar qué rubro rompe la identidad; la diferencia no indica cuál es.")
+            out.append(h)
+    return out
+
+
+COLUMNA_SALDO = re.compile(r"\bsaldo\b|\bbalanza comercial\b")
+COLUMNA_EXPORTA = re.compile(r"\bexportaci")
+COLUMNA_IMPORTA = re.compile(r"\bimportaci")
+
+
+def saldo_comercial_por_columnas(c):
+    """Saldo = exportaciones − importaciones, fila por fila, cuando cada cifra tiene su columna.
+
+    Las tres columnas se reconocen por su rótulo: para cada «Saldo», las de exportaciones e importaciones
+    más cercanas a su izquierda, después del saldo anterior (un cuadro puede traer el mes y el acumulado).
+    La identidad se acepta sólo si ya cierra en casi todas las filas: así un «saldo» que significa otra
+    cosa no genera avisos.
+    """
+    columnas = [x for x in c["columnas"] if x["numerica"]
+                and x.get("rol_confirmado") not in {"porcentaje", "indice"}
+                and not PORCENTAJE_O_TASA.search(str(x.get("nombre") or ""))
+                and not SIN_ESCALA.search(str(x.get("nombre") or ""))]
+    out, desde = [], -1
+    for s in columnas:
+        nombre = normalizar(s.get("nombre") or "")
+        if not COLUMNA_SALDO.search(nombre) or COLUMNA_EXPORTA.search(nombre) or COLUMNA_IMPORTA.search(nombre):
+            continue
+        tramo = [x for x in columnas if desde < x["idx"] < s["idx"]]
+        desde = s["idx"]
+        exporta = [x for x in tramo if COLUMNA_EXPORTA.search(normalizar(x.get("nombre") or ""))
+                   and not COLUMNA_IMPORTA.search(normalizar(x.get("nombre") or ""))]
+        importa = [x for x in tramo if COLUMNA_IMPORTA.search(normalizar(x.get("nombre") or ""))
+                   and not COLUMNA_EXPORTA.search(normalizar(x.get("nombre") or ""))]
+        if not exporta or not importa:
+            continue
+        e, i = exporta[-1], importa[-1]
+        filas = []
+        for r in c.filas_datos():
+            vals = [c["valores"].get((r, x["idx"])) for x in (s, e, i)]
+            if any(v is None for v in vals):
+                continue
+            declarado, ex, im = vals
+            calculado = ex - im if im >= 0 else ex + im
+            filas.append((r, declarado, calculado, _tolerancia(vals, 2)))
+        fallan = [f for f in filas if abs(f[1] - f[2]) > f[3]]
+        if not fallan or not relacion_corroborada(len(filas) - len(fallan), len(filas)):
+            continue
+        identidad = f"{s['nombre']} = {e['nombre']} − {i['nombre']}"
+        for r, declarado, calculado, tol in fallan:
+            dif = declarado - calculado
+            rel = abs(dif) / max(abs(declarado), abs(calculado), 1e-9)
+            h = _h(c, r, s["idx"], "saldo_comercial_no_cierra", lente="conciliador", descripcion=
+                   f"{identidad}: declarado {es_numero(declarado)}, calculado {es_numero(calculado)}; diferencia "
+                   f"{es_numero(dif)} ({rel * 100:.3g} %). La cuenta cierra en {len(filas) - len(fallan)} de {len(filas)} filas.",
+                   puntos=120 if rel >= 0.0001 else 70,
+                   calculo={"identidad": identidad, "total_declarado": declarado, "total_reconstruido": calculado,
+                            "diferencia_con_signo": dif, "diferencia_porcentual": rel * 100, "tolerancia_redondeo": tol},
+                   participantes=[c.ref(r, e["idx"]), c.ref(r, i["idx"])],
+                   accion="Revisar el saldo y las dos cifras de la fila; la diferencia no indica cuál es la equivocada.")
+            h["evidencia"]["grupo_relacion"] = f"celda:{c.ref(r, s['idx'])}"
             out.append(h)
     return out
 
@@ -890,5 +957,6 @@ def porcentajes_como_cantidades(c):
 
 
 def analizar(c, libro=None):
-    return (signos(c) + orden(c) + porcentajes(c) + totales_columna(c) + identidades(c) + saldos(c) + escala(c, libro)
+    return (signos(c) + orden(c) + porcentajes(c) + totales_columna(c) + identidades(c) + saldo_comercial_por_columnas(c)
+            + saldos(c) + escala(c, libro)
             + repetidos(c) + filas_repetidas(c) + decimal_aislado(c) + porcentajes_como_cantidades(c))

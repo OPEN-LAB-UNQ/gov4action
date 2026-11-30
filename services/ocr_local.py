@@ -573,6 +573,21 @@ def _formato_por_idioma(datos, texto):
     return "ambiguo"
 
 
+ALTO_ENCABEZADO_PDF = 120.0  # puntos por encima del cuadro donde pueden estar su título y su encabezado
+
+
+def _fila_de_importes(fila):
+    """Una fila que sólo puede ser de datos: parece de datos y trae al menos dos cifras escritas con
+    separador de miles o decimal («5.915», «9,3»). Un encabezado de códigos o de años no lo cumple."""
+    cifras = [c.replace(" ", "") for c in fila if c]
+    return (carga_archivos._fila_parece_datos_pdf(fila)
+            and sum(1 for c in cifras if carga_archivos.NUMERO_SUELTO_PDF.match(c) and re.search(r"\d[.,]\d", c)) >= 2)
+
+
+def _empieza_en_datos(filas):
+    return len(filas) >= 2 and _fila_de_importes(filas[0]) and _fila_de_importes(filas[1])
+
+
 def _armar_tabla(filas, origen, titulo=None, encabezado_en=None, texto=""):
     filas = [[_limpio(c) for c in f] for f in filas if f and sum(1 for c in f if _limpio(c)) >= 1]
     if len(filas) < 2:
@@ -583,6 +598,13 @@ def _armar_tabla(filas, origen, titulo=None, encabezado_en=None, texto=""):
     filas = [[c for j, c in enumerate(f) if j not in vacias] for f in filas]
     if not filas or len(filas[0]) < 2:
         return None
+    # El cuadro empieza directamente en los datos (el encabezado quedó fuera de la grilla): ninguna fila
+    # se usa de encabezado ni se aparta como nota. Antes una fila del medio pasaba a ser el encabezado y
+    # las anteriores se perdían.
+    sin_encabezado = encabezado_en is None and _empieza_en_datos(filas)
+    if sin_encabezado:
+        filas = [[""] * len(filas[0])] + filas
+        encabezado_en = 0
     if encabezado_en is None:
         primera_dato = next((i for i, f in enumerate(filas) if carga_archivos._fila_parece_datos_pdf(f)), None)
         if primera_dato:
@@ -603,6 +625,7 @@ def _armar_tabla(filas, origen, titulo=None, encabezado_en=None, texto=""):
         "notas": [n for n in notas if n],
         "origen": origen,
         "encabezado": encabezado,
+        "sin_encabezado": sin_encabezado,
         "filas": datos,
         "formato_numerico": formato,
         "columnas_periodo": columnas_periodo(encabezado, datos),
@@ -661,6 +684,102 @@ def _cuadros_de_la_pagina(page):
     return [page.crop((0, max(0.0, a - 1), float(page.width), b - 0.5)) for a, b in zip(limites, limites[1:]) if b - a > 20]
 
 
+def _marcar_porcentajes(rotulos, filas):
+    """«v.ia. %» suele escribirse una sola vez, centrado sobre un grupo de columnas. En un tramo de
+    columnas vecinas con un solo decimal, si alguna lleva «%», las demás también: así no se suman como
+    importes. Sin ningún «%» en el tramo no se toca nada."""
+    def de_un_decimal(j):
+        valores = [f[j].strip() for f in filas if j < len(f) and f[j].strip() not in ("", "-", "///")]
+        return bool(valores) and all(re.fullmatch(r"-?\d{1,3},\d", v) for v in valores)
+
+    marcados = list(rotulos)
+    j = 0
+    while j < len(marcados):
+        if not de_un_decimal(j):
+            j += 1
+            continue
+        k = j
+        while k + 1 < len(marcados) and de_un_decimal(k + 1):
+            k += 1
+        if any("%" in marcados[i] for i in range(j, k + 1)):
+            for i in range(j, k + 1):
+                if "%" not in marcados[i]:
+                    marcados[i] = f"{marcados[i]} %".strip()
+        j = k + 1
+    return marcados
+
+
+def _distinguir_repetidos(rotulos):
+    """Un mismo nombre en dos columnas (el mes y el acumulado) se numera: «Saldo (2)». Sin esto, al armar
+    el archivo se le antepone el nombre de la columna vecina y «Saldo» pasa a parecer un porcentaje."""
+    vistos: dict[str, int] = {}
+    salida = []
+    for r in rotulos:
+        vistos[r] = vistos.get(r, 0) + 1
+        salida.append(f"{r} ({vistos[r]})" if r and vistos[r] > 1 else r)
+    return salida
+
+
+def _encabezado_sobre_el_cuadro(page, tabla):
+    """Nombres de columna escritos arriba de un cuadro dibujado con líneas que sólo encierran los datos.
+
+    Toma los renglones que van del título («Cuadro N», incluidas sus líneas con la misma letra) hasta el
+    cuadro y los reparte según la franja de cada columna. Sin título arriba, o si nombra menos de la
+    mitad de las columnas, no propone nada.
+    """
+    columnas = max((len(r.cells) for r in tabla.rows), default=0)
+    franjas = []
+    for j in range(columnas):
+        celdas = [r.cells[j] for r in tabla.rows if j < len(r.cells) and r.cells[j]]
+        if not celdas:
+            return None
+        franjas.append((min(float(c[0]) for c in celdas), max(float(c[2]) for c in celdas)))
+    arriba = float(tabla.bbox[1])
+    try:
+        palabras = [w for w in page.extract_words(extra_attrs=["fontname", "size"])
+                    if float(w["bottom"]) <= arriba + 1 and float(w["top"]) >= arriba - ALTO_ENCABEZADO_PDF]
+    except Exception:
+        return None
+    renglones = carga_archivos._filas_por_posicion_pdf(palabras)
+    titulos = [i for i, f in enumerate(renglones)
+               if ROTULO_CUADRO_RE.match(" ".join(str(w["text"]) for w in f))]
+    if not titulos:
+        return None
+
+    def letra(fila):
+        return (fila[0].get("fontname"), round(float(fila[0].get("size") or 0), 1))
+
+    def subtitulo(fila):
+        # «Enero 2025-octubre 2026»: un solo rótulo con el año, debajo del título; no nombra columnas.
+        frases = carga_archivos._frases_pdf(fila)
+        return len(frases) == 1 and re.search(r"(?:19|20)\d{2}", frases[0][2]) is not None
+
+    inicio = titulos[-1] + 1
+    while inicio < len(renglones) and (letra(renglones[inicio]) == letra(renglones[titulos[-1]])
+                                       or subtitulo(renglones[inicio])):
+        inicio += 1
+    encabezados = renglones[inicio:][-4:]
+    if not encabezados:
+        return None
+    rotulos = carga_archivos._rotulos_de_columna_pdf(encabezados, franjas)
+    return rotulos if sum(1 for r in rotulos if r) * 2 >= columnas else None
+
+
+def _separar_columnas_pegadas(page, bbox, tabla, titulo, texto):
+    """Un cuadro con borde pero sin líneas entre columnas sale con varias cifras por celda. Si pasa en
+    un tercio de las filas o más, se prueba separar por la posición de las palabras dentro del borde, y
+    queda la lectura que deja más celdas con una sola cifra."""
+    pegadas = sum(1 for f in tabla["filas"] if any(carga_archivos.celda_con_varios_numeros(c) for c in f))
+    if pegadas * 3 < len(tabla["filas"]):
+        return tabla
+    try:
+        grilla = carga_archivos._grilla_por_coordenadas_pdf(page.crop(bbox))
+    except Exception:
+        return tabla
+    otra = _armar_tabla(grilla, "texto_pdf", titulo, texto=texto) if grilla else None
+    return otra if otra and _puntaje([otra]) > _puntaje([tabla]) else tabla
+
+
 def tablas_pagina_pdf(page, texto="", dividir=True):
     """Tablas de una página con texto: por coordenadas de palabras o por líneas dibujadas.
 
@@ -686,18 +805,27 @@ def tablas_pagina_pdf(page, texto="", dividir=True):
     if tabla:
         candidatas.append([tabla])
     try:
-        crudas = page.extract_tables(table_settings={
+        halladas = page.find_tables(table_settings={
             "vertical_strategy": "lines", "horizontal_strategy": "lines",
             "intersection_tolerance": 6, "snap_tolerance": 4, "join_tolerance": 4,
         }) or []
     except Exception:
-        crudas = []
+        halladas = []
     por_lineas = []
-    for cruda in crudas:
-        filas = carga_archivos._normalizar_tabla_pdf(cruda)
+    for hallada in halladas:
+        try:
+            filas = carga_archivos._normalizar_tabla_pdf(hallada.extract())
+        except Exception:
+            continue
         if len(filas) >= 3:
-            t = _armar_tabla(filas, "texto_pdf", titulo, texto=texto)
+            rotulos = _encabezado_sobre_el_cuadro(page, hallada) if _empieza_en_datos(filas) else None
+            if rotulos and len(rotulos) == len(filas[0]):
+                rotulos = _distinguir_repetidos(_marcar_porcentajes(rotulos, filas))
+                t = _armar_tabla([rotulos] + filas, "texto_pdf", titulo, encabezado_en=0, texto=texto)
+            else:
+                t = _armar_tabla(filas, "texto_pdf", titulo, texto=texto)
             if t:
+                t = _separar_columnas_pegadas(page, hallada.bbox, t, titulo, texto)
                 por_lineas.append(t)
     if por_lineas:
         candidatas.append(por_lineas)
@@ -719,9 +847,13 @@ def _unir_continuaciones(pages):
         a, b = previa["tablas"][-1], hoja["tablas"][0]
         if len(a["encabezado"]) != len(b["encabezado"]) or (b.get("titulo") and b.get("titulo") != a.get("titulo")):
             continue
-        if not carga_archivos._fila_parece_datos_pdf(b["encabezado"]):
+        if b.get("sin_encabezado"):
+            primeras = []
+        elif carga_archivos._fila_parece_datos_pdf(b["encabezado"]):
+            primeras = [list(b["encabezado"])]
+        else:
             continue
-        a["filas"] = a["filas"] + [list(b["encabezado"])] + b["filas"]
+        a["filas"] = a["filas"] + primeras + b["filas"]
         a["columnas_periodo"] = columnas_periodo(a["encabezado"], a["filas"])
         a["dudosas"] = celdas_dudosas(a["encabezado"], a["filas"], a.get("formato_numerico"))
         a["notas"] = list(a.get("notas") or []) + [

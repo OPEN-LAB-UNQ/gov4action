@@ -875,6 +875,7 @@ PLANTILLAS.update({
     "total_bloques_no_cierra": _total_columna,
     "total_omite_bloques": _total_omite_bloques,
     "saldo_final_no_cierra": _declarado_calculado("El saldo final declarado"),
+    "saldo_comercial_no_cierra": _declarado_calculado("El saldo declarado"),
     "componente_no_cierra_fila_y_columna": _componente_cruzado,
     "componentes_no_cierran_total": _declarado_calculado("El total declarado"),
     "brecha_b_menos_a_no_cierra": _declarado_calculado("La brecha declarada"),

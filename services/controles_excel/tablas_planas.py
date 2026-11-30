@@ -100,7 +100,8 @@ def es_lista_de_registros(filas, excluir=()):
     """Una lista de registros (transacciones, beneficiarios, movimientos) no es un cuadro de series:
     sus fechas se repiten y se desordenan dentro de cada categoría. Un cuadro en formato largo,
     aun con un período duplicado o faltante, tiene a lo sumo uno o dos tropiezos por categoría."""
-    from .periodos import leer, ordinal
+    from .comun import normalizar
+    from .periodos import MESES, leer, ordinal
 
     if len(filas) < 8:
         return False
@@ -115,9 +116,13 @@ def es_lista_de_registros(filas, excluir=()):
             break
     if tiempo is None:
         return False
+    # El año en una columna y el mes en otra («2025» · «Marzo»): juntos son el período. Sin esto, cada año
+    # repetido doce veces hacía pasar un cuadro mensual por una lista de registros y no se controlaba.
+    columna_mes = next((j for j, col in enumerate(columnas) if j != tiempo and sum(
+        1 for v in col if normalizar(v).rstrip(".*") in MESES) >= 0.8 * len(col)), None)
     # Categorías: columnas de texto que se repiten (un nombre o un código por fila identifica
     # registros, no categorías; las columnas sensibles tampoco cuentan).
-    texto = [j for j, col in enumerate(columnas) if j != tiempo and j not in excluir
+    texto = [j for j, col in enumerate(columnas) if j not in (tiempo, columna_mes) and j not in excluir
              and sum(isinstance(v, str) and v.strip() != "" for v in col) >= 0.8 * len(col)
              and len(set(col)) <= 0.5 * len(col)]
     grupos = {}
@@ -126,7 +131,9 @@ def es_lista_de_registros(filas, excluir=()):
         if not p or not p.get("anio"):
             continue
         clave = tuple(f[j] if j < len(f) else None for j in texto)
-        grupos.setdefault(clave, []).append((ordinal(p), p.get("dia")))
+        mes = MESES.get(normalizar(f[columna_mes]).rstrip(".*")) if columna_mes is not None and columna_mes < len(f) else None
+        momento = p["anio"] * 12 + mes if mes and p["frecuencia"] == "anual" else ordinal(p)
+        grupos.setdefault(clave, []).append((momento, p.get("dia")))
     tropiezos = []
     for serie in grupos.values():
         if len(serie) < 4:

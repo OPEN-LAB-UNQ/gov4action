@@ -18,7 +18,7 @@ MAXIMO_PORTADA = 8
 REGLAS_DURAS = {
     "conciliacion_aritmetica", "partes_no_suman_total", "total_columna_no_cierra", "componente_no_cierra_fila_y_columna",
     "columna_total_no_cierra", "total_sin_rotulo_no_cierra", "total_bloques_no_cierra", "total_omite_bloques",
-    "saldo_final_no_cierra",
+    "saldo_final_no_cierra", "saldo_comercial_no_cierra",
     "poblacion_implicita", "valor_fijo_distinto_de_formula", "formula_fuera_de_patron", "identidad_entre_cuadros",
     "devengado_supera_vigente", "pagado_supera_devengado", "pagado_supera_vigente", "devengado_supera_comprometido",
     "comprometido_supera_vigente", "credito_vigente_no_cierra_con_modificaciones",
