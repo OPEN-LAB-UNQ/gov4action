@@ -1,6 +1,6 @@
 {
   "tests": {
-    "date": "29/11/2026",
+    "date": "30/11/2026",
     "collected": 2944,
     "passed": 2944,
     "failed": 0,
@@ -25,6 +25,6 @@
     "passed": 94,
     "failed": 0
   },
-  "validado_en": "2026-11-29T23:54:34.304210+00:00",
-  "artifact_fingerprint": "20d6df12977112e8d30a83b6a7d14ccd7f3fab82db9c04ceaa927f8ba46dbd2f"
+  "validado_en": "2026-11-30T11:27:37.806002+00:00",
+  "artifact_fingerprint": "a97ed6b5b1064037b872b09fe37d2a7d6ddb04d9bf937d59c5b4ff2094164947"
 }

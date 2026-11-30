@@ -116,4 +116,4 @@ def test_servicio_puede_escribir_los_aprendizajes_curados():
     unit = (ROOT / "systemd" / "gobernanza.service").read_text(encoding="utf-8")
     linea = next(fila for fila in unit.splitlines() if fila.startswith("ReadWritePaths="))
     for archivo in ("APRENDIZAJES.md", "APRENDIZAJES_INCUBADORA.md"):
-        assert f"/home/gobernanza/{archivo}" in linea
+        assert f"/home/gov4action/{archivo}" in linea

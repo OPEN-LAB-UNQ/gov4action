@@ -2,7 +2,7 @@
 
 Última prueba: 29/09/2026, con `backups/db/gobernanza-20260929-044733.dump`.
 
-    D=$(ls -t /home/gobernanza/backups/db/gobernanza-2026*.dump | head -1)
+    D=$(ls -t /home/gov4action/backups/db/gobernanza-2026*.dump | head -1)
     sudo -u postgres createdb gob_prueba_restauracion
     cat "$D" | sudo -u postgres pg_restore -d gob_prueba_restauracion --no-owner --no-privileges
     sudo -u postgres psql -d gob_prueba_restauracion -tAc "select count(*) from informes"

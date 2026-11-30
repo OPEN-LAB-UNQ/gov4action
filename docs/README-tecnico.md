@@ -360,7 +360,9 @@ ausencia queda registrada explícitamente en vez de simularse.
 
 ## APIs de modelos
 
-La triangulación puede usar seis servicios de IA cuando las credenciales están cargadas en `/home/gobernanza/.env`:
+Desde el 30/11/2026 la aplicación completa vive en `/home/gov4action` (`/home/gobernanza` es un enlace a esa carpeta, por compatibilidad). nginx sirve el portal público directamente desde `static/portal`: ya no hay una segunda copia que actualizar. nginx sólo puede leer esa carpeta (permiso por ACL); no se debe apuntar su raíz a otra.
+
+La triangulación puede usar seis servicios de IA cuando las credenciales están cargadas en `/home/gov4action/.env`:
 
 - `OPENAI_API_KEY` con `OPENAI_MODEL=gpt-4.1-mini`
 - `ANTHROPIC_API_KEY` con `ANTHROPIC_MODEL=claude-sonnet-4-6`

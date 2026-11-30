@@ -3,7 +3,7 @@
 
 Sólo lee la base. Manda a DOCENTE_AVISO_EMAIL un resumen con proyecto, fecha y enlace (sin el texto de la
 consulta ni datos de quien la hizo), como mucho una vez por día (marca en var/). Pensado para cron, p. ej.:
-  0 9 * * * cd /home/gobernanza && ./venv/bin/python3 scripts/recordatorio_consultas_docente.py >> var/recordatorio_consultas.log 2>&1
+  0 9 * * * cd /home/gov4action && ./venv/bin/python3 scripts/recordatorio_consultas_docente.py >> var/recordatorio_consultas.log 2>&1
 """
 from __future__ import annotations
 
