@@ -915,6 +915,106 @@ PLANTILLAS.update({
     "salto_escala_final": _salto_escala_final,
 })
 
+# --- Reglas que antes caían en la frase genérica de su lente -------------------------------------
+
+def _recortar(texto: Any, maximo: int = 170) -> str:
+    limpio = _txt(texto).rstrip(" .;:")
+    return limpio if len(limpio) <= maximo else limpio[: maximo - 1].rsplit(" ", 1)[0].rstrip(" ,;:(") + "…"
+
+
+def _quien_confirmo(e: dict[str, Any]) -> str:
+    confirmacion = {"numeros": "la confirmaron los números del propio cuadro",
+                    "persona": "la confirmó quien hizo el informe"}.get(str(e.get("lectura_confirmada_por") or ""))
+    return f" La relación la propuso la IA y {confirmacion}." if confirmacion else " La relación la propuso la IA."
+
+
+def _relacion_leida(e: dict[str, Any]) -> str:
+    base = _recortar(e.get("fundamento") or e.get("relacion"))
+    segun = f" (según cómo se lee el cuadro: {base})" if base else ""
+    if _f(e.get("calculado")) is None:
+        return f"La cuenta de {_txt(e.get('celda'))} no cierra{segun}.{_quien_confirmo(e)}"
+    return (f"La cuenta de {_txt(e.get('celda'))} no cierra{segun}: con las demás celdas da {_n(e.get('calculado'))} "
+            f"y la celda dice {_n(e.get('declarado'))}.{_quien_confirmo(e)}")
+
+
+def _plausibilidad_leida(e: dict[str, Any]) -> str:
+    base = _recortar(e.get("fundamento") or e.get("relacion"))
+    segun = f" ({base})" if base else ""
+    return (f"{_txt(e.get('celda'))} vale {_n(e.get('declarado'))} y, según cómo se lee el cuadro{segun}, "
+            f"no debería.{_quien_confirmo(e)}")
+
+
+def _aislado_en_cuadro(e: dict[str, Any]) -> str:
+    return (f"En {_txt(e.get('periodo'))}, «{_txt(e.get('indicador'))}» vale {_n(e.get('valor_observado'))} "
+            f"({_txt(e.get('celda'))}); por su nivel habitual y lo que pasó con el resto del cuadro en ese período se "
+            f"esperaba un valor cercano a {_n(e.get('valor_esperado_por_estructura'))}.")
+
+
+def _identico_otra_fila(e: dict[str, Any]) -> str:
+    return (f"«{_txt(e.get('indicador'))}» ({_txt(e.get('celda'))}) tiene exactamente el mismo valor, "
+            f"{_n(e.get('valor_observado'))}, que la celda {_txt(e.get('celda_igual'))}: con tantas cifras es poco "
+            "probable que coincidan por casualidad.")
+
+
+def _identico_otro_ejercicio(e: dict[str, Any]) -> str:
+    return (f"«{_txt(e.get('indicador'))}» repite exactamente {_n(e.get('valor_observado'))} en "
+            f"{_txt(e.get('celda'))} y en {_txt(e.get('celda_igual'))}, mientras otros rubros cambian entre ejercicios.")
+
+
+def _signo_opuesto(e: dict[str, Any]) -> str:
+    return (f"En la columna «{_txt(e.get('columna'))}», {_txt(e.get('celda'))} ({_n(e.get('valor_observado'))}) es el "
+            f"único valor con el signo contrario: los otros {_entero(e.get('valores_con_signo_comun'))} van en el otro "
+            "sentido.")
+
+
+def _fila_no_cierra(e: dict[str, Any]) -> str:
+    total, dif = _f(e.get("valor_observado")), _f(e.get("diferencia_con_signo"))
+    nombre = _txt(e.get("indicador")) or f"la fila de {_txt(e.get('celda'))}"
+    if total is None or dif is None:
+        return f"En «{nombre}», los componentes de la fila no suman el total declarado."
+    return (f"En «{nombre}», los componentes de la fila suman {_n(total - dif)} y el total de "
+            f"{_txt(e.get('celda'))} dice {_n(total)}.")
+
+
+def _escala_entre_hojas(e: dict[str, Any]) -> str:
+    otras = _entero(e.get("hojas_comparadas"))
+    if e.get("serie_intercambiada"):
+        return (f"En la hoja «{_txt(e.get('hoja'))}», «{_txt(e.get('indicador'))}» y "
+                f"«{_txt(e.get('serie_intercambiada'))}» tienen cada una la proporción que la otra muestra en las "
+                f"otras {otras} hojas: pueden estar intercambiadas.")
+    respecto = f" (medida contra «{_txt(e.get('serie_referencia'))}»)" if e.get("serie_referencia") else ""
+    factor = _f(e.get("factor_desvio"))
+    cuanto = f"unas {_entero(factor)} veces distinta" if factor else "muy distinta"
+    return (f"«{_txt(e.get('indicador'))}» tiene en la hoja «{_txt(e.get('hoja'))}» una proporción {cuanto} de la de "
+            f"las otras {otras} hojas{respecto}; afecta a toda la serie, así que conviene confirmar la unidad.")
+
+
+def _movimiento_compensado(e: dict[str, Any]) -> str:
+    return (f"En {_txt(e.get('periodo'))}, «{_txt(e.get('indicador'))}» ({_txt(e.get('celda'))}) y otra fila "
+            f"({_txt(e.get('celda_compensada'))}) se apartan de su tendencia en sentidos opuestos y por importes "
+            "parecidos, sin que el total cambie su curso: puede ser un importe anotado en el rubro equivocado.")
+
+
+def _cobertura_ediciones(e: dict[str, Any]) -> str:
+    distintas = int(_f(e.get("filas_con_diferencias")) or 0)
+    cuantas = "ninguna trae" if distintas == 0 else "1 trae" if distintas == 1 else f"{_entero(distintas)} traen"
+    return (f"Filas emparejadas con la edición anterior: {_entero(e.get('filas_emparejadas'))} de "
+            f"{_entero(e.get('filas_totales'))}; {cuantas} valores distintos.")
+
+
+PLANTILLAS.update({
+    "relacion_leida_no_cierra": _relacion_leida,
+    "plausibilidad_leida": _plausibilidad_leida,
+    "valor_aislado_en_cuadro": _aislado_en_cuadro,
+    "valor_identico_otra_fila": _identico_otra_fila,
+    "valor_identico_otro_ejercicio": _identico_otro_ejercicio,
+    "signo_opuesto_columna": _signo_opuesto,
+    "fila_no_cierra_total": _fila_no_cierra,
+    "escala_entre_hojas": _escala_entre_hojas,
+    "movimiento_compensado": _movimiento_compensado,
+    "cobertura_cruce_ediciones": _cobertura_ediciones,
+})
+
 # Hallazgos sin regla propia: se reconocen por la forma de su evidencia.
 PLANTILLAS_SIN_REGLA = {
     "orquesta": (lambda e: e.get("desvio_relativo_pct") is not None or e.get("correlacion_historica") is not None,

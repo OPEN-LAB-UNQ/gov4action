@@ -323,6 +323,20 @@ def _vacio(g):
     return f"En {_hoja(e)}, {hecho}: {pregunta}", _mayuscula(hecho) + ".", _referencia(e, [e.get("celda")]), _mayuscula(pregunta)
 
 
+# Qué conviene preguntar según lo que se detectó; sin una regla de esta lista, se pide confirmar el valor.
+PREGUNTA_POR_REGLA = {
+    "relacion_leida_no_cierra": "¿la relación que leyó la IA es correcta y, si lo es, cuál de las celdas que intervienen hay que corregir?",
+    "plausibilidad_leida": "¿la condición que leyó la IA corresponde a este cuadro y, si corresponde, qué explica ese valor?",
+    "valor_aislado_en_cuadro": "¿ese valor es así en la fuente o hay un problema de escala, de tipeo o de copia?",
+    "valor_identico_otra_fila": "¿las dos filas tienen de verdad el mismo valor o una quedó copiada de la otra?",
+    "valor_identico_otro_ejercicio": "¿el valor se repite de verdad o quedó cargado el del ejercicio anterior?",
+    "signo_opuesto_columna": "¿el signo es correcto o corresponde a una reversión que conviene documentar?",
+    "fila_no_cierra_total": "¿qué componente, o el total, no coincide con la fuente?",
+    "escala_entre_hojas": "¿la fila está expresada en la misma unidad que en las demás hojas?",
+    "movimiento_compensado": "¿hubo en ese período una reclasificación entre esos dos rubros?",
+}
+
+
 def _general(g):
     h = g["origen"]["primary_finding"]
     e = h.get("evidencia") or {}
@@ -332,7 +346,7 @@ def _general(g):
         pregunta = (f"¿hubo en {per} un cambio de cobertura, metodología o escala que lo explique?" if per
                     else "¿hubo un cambio de cobertura, metodología o escala que lo explique?")
     else:
-        pregunta = "¿pueden confirmar ese valor con la fuente?"
+        pregunta = PREGUNTA_POR_REGLA.get(e.get("regla"), "¿pueden confirmar ese valor con la fuente?")
     compensa, reasignacion = _compensacion(e)
     if reasignacion:
         pregunta = reasignacion
