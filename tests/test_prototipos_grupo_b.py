@@ -33,4 +33,4 @@ def test_conexiones_de_grupo_b_usan_su_sitio():
     r = pi.conexiones([SimpleNamespace(id=i, titulo="") for i in (81, 84, 88)])
     urls = [c["url"] for b in r["bases"] for c in b["casos"]]
     assert len(urls) == 3 and all(u.startswith(pi.SITIO_GRUPO_B + "/") for u in urls)
-    assert r["componentes"] == []
+    assert all(c.get("tipo") == "codigo" for c in r["componentes"])  # sólo código común detectado, nada escrito a mano

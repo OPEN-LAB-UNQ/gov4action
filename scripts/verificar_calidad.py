@@ -102,7 +102,7 @@ def main():
         print("Evidencia de mutaciones descartada: las campañas no registraron fallos.", flush=True)
         if not args.excel:
             resultado_node = subprocess.run(
-                ["node", "--test", "tests/ejemplos_zip_ui.cjs", "tests/controles_tabulares_ui.cjs", "tests/incubadora_claridad_ui.cjs", "tests/ocr_ui.cjs", "tests/errores_ui.cjs", "tests/progreso_real_ui.cjs", "tests/contrato_simple_ui.cjs", "tests/recorridos_ui.cjs", "tests/lector_cuadro_ui.cjs", "tests/interpretacion_previa_ui.cjs", "tests/formacion_ui.cjs", "tests/portal_cifras_ui.cjs"],
+                ["node", "--test", "tests/ejemplos_zip_ui.cjs", "tests/controles_tabulares_ui.cjs", "tests/incubadora_claridad_ui.cjs", "tests/ocr_ui.cjs", "tests/errores_ui.cjs", "tests/progreso_real_ui.cjs", "tests/contrato_simple_ui.cjs", "tests/recorridos_ui.cjs", "tests/lector_cuadro_ui.cjs", "tests/interpretacion_previa_ui.cjs", "tests/formacion_ui.cjs", "tests/portal_cifras_ui.cjs", "tests/conexiones_prototipos_ui.cjs"],
                 cwd=stage,
                 env=env,
                 check=True, capture_output=True, text=True,

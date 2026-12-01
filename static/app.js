@@ -4836,20 +4836,43 @@ function renderPrototiposConexiones(p) {
   const componentes = (p?.componentes || []).map((c) => ({ ...c, casos: (c.casos || []).filter(valido) })).filter((c) => c.casos.length >= 2);
   if (!bases.length && !componentes.length) return "";
   const enlace = (c) => `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.titulo)}</a>`;
-  const tarjetas = componentes.map((c) => `
+  // Una lista larga de enlaces se pliega: en el celular ocupaba varias pantallas.
+  const lista = (casos, titulo) => casos.length > 6
+    ? `<details class="plegable"><summary>${titulo} (${casos.length})</summary><p class="hint">${casos.map(enlace).join(" · ")}</p></details>`
+    : `<p class="hint">${casos.map(enlace).join(" · ")}</p>`;
+  const tarjetas = componentes.map((c) => {
+    if (c.tipo !== "codigo") {
+      return `
     <article class="rizoma-summary-card">
       <div><strong>${escapeHtml(c.nombre)}</strong><span>${c.casos.length} proyectos</span></div>
       <em class="connection-type-chip">Componente compartido</em>
       <p>${escapeHtml(c.texto)}</p>
-      <p class="hint">${c.casos.map(enlace).join(" · ")}</p>
-    </article>`).join("");
+      ${lista(c.casos, "Ver los proyectos")}
+    </article>`;
+    }
+    // Código en común: «N de M prototipos» (M, los prototipos que la persona puede ver).
+    const total = Number(c.total) >= c.casos.length ? Number(c.total) : c.casos.length;
+    return `
+    <article class="rizoma-summary-card">
+      <div><strong>${escapeHtml(c.nombre)}</strong></div>
+      <em class="connection-type-chip">Código en común</em>
+      <p><strong>${c.casos.length} de ${total} prototipos</strong> usan esta pieza.</p>
+      <p>${escapeHtml(c.texto)}</p>
+      ${lista(c.casos, "Ver los prototipos")}
+    </article>`;
+  }).join("");
+  const avisoCodigo = componentes.some((c) => c.tipo === "codigo") && p.aviso_codigo
+    ? `<p class="hint">${escapeHtml(p.aviso_codigo)}</p>` : "";
   return `
     <div class="connection-map-heading">
       <div><span class="section-kicker">Prototipos</span><h3>Qué comparten los prototipos</h3></div>
       <p>${escapeHtml(p.aviso || "")}</p>
     </div>
+    ${avisoCodigo}
     ${tarjetas ? `<div class="rizoma-summary-grid">${tarjetas}</div>` : ""}
-    ${bases.map((b) => `<p class="hint"><strong>${escapeHtml(b.nombre)}:</strong> ${b.casos.map(enlace).join(" · ")}</p>`).join("")}
+    ${bases.map((b) => b.casos.length > 6
+      ? `<details class="plegable"><summary><strong>${escapeHtml(b.nombre)}:</strong> ${b.casos.length} prototipos</summary><p class="hint">${b.casos.map(enlace).join(" · ")}</p></details>`
+      : `<p class="hint"><strong>${escapeHtml(b.nombre)}:</strong> ${b.casos.map(enlace).join(" · ")}</p>`).join("")}
   `;
 }
 

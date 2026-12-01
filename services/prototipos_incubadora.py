@@ -9,14 +9,19 @@ Los proyectos del grupo nuevo tienen su propio sitio, gemelo del anterior, con s
 """
 from __future__ import annotations
 
+import functools
 import json
 import threading
 import time
 import urllib.request
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 from config import settings
+from services.conexiones_codigo_texto import AVISO_CODIGO, PIEZAS
+
+ARCHIVO_COMPARTIDOS = Path(__file__).with_name("componentes_compartidos.json")
 
 SITIO = "https://proyectos.entornodepruebas.com.ar"
 # 0.10.76: las fichas públicas del sitio (cómo mide cada prototipo y dónde). El sitio corre en el mismo servidor:
@@ -206,8 +211,9 @@ BASES: list[tuple[str, str, tuple[int, ...]]] = [
 
 COMPONENTES: list[tuple[str, str, tuple[int, ...]]] = [
     ("Una sola base de normas",
-     "Usan la misma base de normas. El Boletín y los proyectos de ley comparten además la lista de seguimiento.",
-     (66, 72, 67, 60)),
+     "Usan la misma base de normas. El Boletín y los proyectos de ley comparten además la lista de seguimiento. "
+     "Las consultas a pymes y el cruce de normativas de clubes la usan para citar y comparar normas.",
+     (66, 72, 67, 60, 59, 64)),
     ("El circuito de una ley",
      "Un proyecto del Poder Ejecutivo se sanciona como ley y el Boletín publica su promulgación y su reglamentación.",
      (72, 66)),
@@ -226,7 +232,8 @@ COMPONENTES: list[tuple[str, str, tuple[int, ...]]] = [
      (61, 63)),
 ]
 
-# Las mismas bases en el sitio del grupo B (salen de su catálogo). No hay componentes compartidos entre sus prototipos.
+# Las mismas bases en el sitio del grupo B (salen de su catálogo). Las piezas de código común de sus prototipos no se
+# escriben acá: las detecta scripts/componentes_compartidos.py y quedan en services/componentes_compartidos.json.
 BASES_GRUPO_B: dict[str, tuple[int, ...]] = {
     "documentos": (81, 84, 85, 90, 92, 99, 100, 101, 105, 112, 113, 116, 119, 124),
     "cruces": (88, 95, 103, 107, 117, 123),
@@ -254,5 +261,40 @@ def conexiones(proyectos) -> dict[str, Any]:
              for clave, nombre, ids in BASES]
     componentes = [{"nombre": nombre, "texto": texto, "casos": [caso(i) for i in ids if i in visibles]}
                    for nombre, texto, ids in COMPONENTES]
-    return {"aviso": AVISO_CONEXIONES, "bases": [b for b in bases if b["casos"]],
-            "componentes": [c for c in componentes if len(c["casos"]) >= 2]}
+    componentes = [c for c in componentes if len(c["casos"]) >= 2]
+    codigo = _componentes_de_codigo(visibles, caso)
+    resultado = {"aviso": AVISO_CONEXIONES, "bases": [b for b in bases if b["casos"]],
+                 "componentes": componentes + codigo}
+    if codigo:
+        resultado["aviso_codigo"] = AVISO_CODIGO
+    return resultado
+
+
+@functools.lru_cache(maxsize=1)
+def _compartidos() -> dict[str, Any]:
+    """El JSON que escribe scripts/componentes_compartidos.py. La producción no lee los repositorios de los sitios."""
+    try:
+        datos = json.loads(ARCHIVO_COMPARTIDOS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return datos if isinstance(datos, dict) and datos.get("formato") == 1 else {}
+
+
+def _componentes_de_codigo(visibles: dict[int, Any], caso: Any) -> list[dict[str, Any]]:
+    """Piezas de código común que usan al menos dos de los prototipos que la persona puede ver (de los dos sitios)."""
+    sitios = (_compartidos().get("sitios") or {}).values()
+    total = len(visibles)
+    salida = []
+    for clave, (nombre, texto) in PIEZAS.items():
+        ids: set[int] = set()
+        for sitio in sitios:
+            ids |= {int(i) for i in ((sitio.get("piezas") or {}).get(clave) or {}).get("ids", [])}
+        ids = {i for i in ids if i in visibles}
+        if len(ids) < 2:
+            continue
+        # Los del sitio de proyectos primero y después los del otro sitio, cada grupo por número.
+        orden = sorted(ids, key=lambda i: (i in PROTOTIPOS_GRUPO_B, i))
+        salida.append({"clave": clave, "tipo": "codigo", "nombre": nombre, "texto": texto,
+                       "casos": [caso(i) for i in orden], "cantidad": len(orden), "total": total,
+                       "compartido_por": f"{len(orden)} de {total} prototipos"})
+    return salida

@@ -1,0 +1,701 @@
+{
+ "formato": 1,
+ "origen": "scripts/componentes_compartidos.py",
+ "sitios": {
+  "sitio_a": {
+   "piezas": {
+    "bases": {
+     "cantidad": 16,
+     "ids": [
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70,
+      71,
+      72,
+      73,
+      74,
+      78
+     ]
+    },
+    "ia": {
+     "cantidad": 16,
+     "ids": [
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70,
+      71,
+      72,
+      73,
+      74,
+      78
+     ]
+    },
+    "normativa": {
+     "cantidad": 6,
+     "ids": [
+      59,
+      60,
+      64,
+      66,
+      67,
+      72
+     ]
+    },
+    "texto": {
+     "cantidad": 15,
+     "ids": [
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      67,
+      68,
+      70,
+      71,
+      72,
+      73,
+      74,
+      78
+     ]
+    },
+    "trazas": {
+     "cantidad": 16,
+     "ids": [
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70,
+      71,
+      72,
+      73,
+      74,
+      78
+     ]
+    },
+    "visitante": {
+     "cantidad": 16,
+     "ids": [
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      70,
+      71,
+      72,
+      73,
+      74,
+      78
+     ]
+    }
+   },
+   "por_proyecto": {
+    "59": [
+     "bases",
+     "ia",
+     "normativa",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "60": [
+     "bases",
+     "ia",
+     "normativa",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "61": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "62": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "63": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "64": [
+     "bases",
+     "ia",
+     "normativa",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "65": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "66": [
+     "bases",
+     "ia",
+     "normativa",
+     "trazas",
+     "visitante"
+    ],
+    "67": [
+     "bases",
+     "ia",
+     "normativa",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "68": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "70": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "71": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "72": [
+     "bases",
+     "ia",
+     "normativa",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "73": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "74": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "78": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ]
+   },
+   "sin_carpeta": [],
+   "total": 16
+  },
+  "sitio_b": {
+   "piezas": {
+    "bases": {
+     "cantidad": 37,
+     "ids": [
+      79,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      98,
+      99,
+      100,
+      101,
+      103,
+      105,
+      107,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124
+     ]
+    },
+    "ia": {
+     "cantidad": 36,
+     "ids": [
+      79,
+      81,
+      82,
+      83,
+      84,
+      85,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      98,
+      99,
+      100,
+      101,
+      103,
+      105,
+      107,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124
+     ]
+    },
+    "normativa": {
+     "cantidad": 0,
+     "ids": []
+    },
+    "texto": {
+     "cantidad": 25,
+     "ids": [
+      79,
+      81,
+      82,
+      84,
+      85,
+      86,
+      87,
+      90,
+      91,
+      92,
+      98,
+      99,
+      100,
+      105,
+      107,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      119,
+      121,
+      122,
+      124
+     ]
+    },
+    "trazas": {
+     "cantidad": 37,
+     "ids": [
+      79,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      98,
+      99,
+      100,
+      101,
+      103,
+      105,
+      107,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124
+     ]
+    },
+    "visitante": {
+     "cantidad": 37,
+     "ids": [
+      79,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      98,
+      99,
+      100,
+      101,
+      103,
+      105,
+      107,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124
+     ]
+    }
+   },
+   "por_proyecto": {
+    "100": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "101": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "103": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "105": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "107": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "112": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "113": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "114": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "115": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "116": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "117": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "118": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "119": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "120": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "121": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "122": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "123": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "124": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "79": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "81": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "82": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "83": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "84": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "85": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "86": [
+     "bases",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "87": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "88": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "89": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "90": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "91": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "92": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "93": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "94": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "95": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "96": [
+     "bases",
+     "ia",
+     "trazas",
+     "visitante"
+    ],
+    "98": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ],
+    "99": [
+     "bases",
+     "ia",
+     "texto",
+     "trazas",
+     "visitante"
+    ]
+   },
+   "sin_carpeta": [],
+   "total": 37
+  }
+ }
+}
