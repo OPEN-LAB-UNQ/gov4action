@@ -90,6 +90,8 @@ PROTOTIPOS_GRUPO_B: dict[int, str] = {
     120: "reporte-mensual-de-ingresos",
     121: "notas-automaticas-solicitudes-de-cobranza",
     122: "seguimiento-de-despliegues",
+    123: "revision-requerimientos-pronto-pago",
+    124: "novedades-diarias-del-boletin",
 }
 
 AVISO = (
@@ -226,8 +228,8 @@ COMPONENTES: list[tuple[str, str, tuple[int, ...]]] = [
 
 # Las mismas bases en el sitio del grupo B (salen de su catálogo). No hay componentes compartidos entre sus prototipos.
 BASES_GRUPO_B: dict[str, tuple[int, ...]] = {
-    "documentos": (81, 84, 85, 90, 92, 99, 100, 101, 105, 112, 113, 116, 119),
-    "cruces": (88, 95, 103, 107, 117),
+    "documentos": (81, 84, 85, 90, 92, 99, 100, 101, 105, 112, 113, 116, 119, 124),
+    "cruces": (88, 95, 103, 107, 117, 123),
     "tableros": (82, 83, 87, 91, 93, 96, 114, 120, 122),
     "consultas": (94, 98),
     "aparte": (79, 86, 89, 115, 118, 121),

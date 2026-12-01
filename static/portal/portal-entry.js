@@ -51,7 +51,7 @@ if (mobileMenu) {
         for (const el of catalogFields) el.textContent = String(catalog.datos.length);
         for (const el of catalogNotes) { el.textContent = `${status(catalog)}. Consulta: ${stamp(catalog.consultado_en)}`; el.dataset.ultimaFecha = el.textContent; }
       } else {
-        for (const el of catalogNotes) el.textContent = `Catálogo sin respuesta; se conserva el último corte mostrado. ${el.dataset.ultimaFecha || 'Corte de respaldo: 29/11/2026.'}`;
+        for (const el of catalogNotes) el.textContent = `Catálogo sin respuesta; se conserva el último corte mostrado. ${el.dataset.ultimaFecha || 'Corte de respaldo: 01/12/2026.'}`;
       }
     } catch (_) {
       for (const el of notes) {

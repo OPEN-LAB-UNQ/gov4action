@@ -1,13 +1,13 @@
 {
   "tests": {
-    "date": "30/11/2026",
+    "date": "01/12/2026",
     "collected": 2985,
     "passed": 2985,
     "failed": 0,
     "skipped": 0,
     "xfailed": 0
   },
-  "code_fingerprint": "c87fb33d36258312382c9dc92dc2b93bfd1a2d9e5c6bfa7f03190d4439697805",
+  "code_fingerprint": "a8011d6d54e8fa826c5aba68ee449d349164315a35732846182f9ce0787e3a69",
   "uso": {
     "informes": 192,
     "informes_con_devolucion": 188,
@@ -25,6 +25,6 @@
     "passed": 94,
     "failed": 0
   },
-  "validado_en": "2026-11-30T13:19:37.651283+00:00",
-  "artifact_fingerprint": "3ce512bb65566bfab6bafe041f4f85fa80183a0003580e6317faff0602db7ed4"
+  "validado_en": "2026-12-01T19:22:29.579140+00:00",
+  "artifact_fingerprint": "b056eafa238c4ac1e81bc9fc6ff8786101b687a0678678406234789ba52b38fa"
 }
