@@ -291,10 +291,10 @@ uso de la herramienta se rige además por su [marco ético](MARCO_ETICO.md).
 ## Autor/es
 ---
 
-- **Maximiliano Pérez** — autor y responsable del proyecto. Director de OPEN LAB, proyecto de extensión
+- **Maximiliano Pérez** — autor del proyecto. Director de OPEN LAB, proyecto de extensión
   de la Universidad Nacional de Quilmes. Contacto: <maximilianoperez1981@gmail.com>.
 
-Institución responsable: **OPEN LAB · Universidad Nacional de Quilmes** (Argentina).
+Institución de origen: **OPEN LAB · Universidad Nacional de Quilmes** (Argentina).
 
 ## Información adicional
 ---
@@ -318,6 +318,12 @@ errores. Que no aparezcan señales no significa que el informe esté bien.
 El código se publica bajo la [licencia MIT](LICENSE). La metodología y la documentación están
 disponibles bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
 
+## Inteligencia artificial
+
+Usa inteligencia artificial y puede equivocarse. La decisión final es de una persona. Lo que se escribe o se carga puede enviarse a proveedores externos de IA: OpenAI, Google Gemini, Anthropic o DeepSeek, según la configuración y lo que se elija. No cargues datos personales, de salud ni información reservada.
+
 ## Alcance territorial
 
-Este proyecto no se ofrece como servicio ni se comercializa en la Unión Europea ni en Estados Unidos. Quien instale o use una copia es responsable de cumplir las leyes del lugar donde lo haga.
+El servicio del sitio gov4action.com se ofrece hoy en América Latina. Todavía no se ofrece en la Unión Europea, el resto de Europa ni Estados Unidos. El código es abierto y se puede descargar desde cualquier lugar.
+
+Quien descarga, instala o usa este programa por su cuenta, sea una persona o una institución, es responsable de su instalación, de los datos personales que trate y de cumplir las normas de su país. Ni los autores, ni OPEN LAB, ni la Universidad Nacional de Quilmes operan esas instalaciones, acceden a sus datos ni responden por ellas.

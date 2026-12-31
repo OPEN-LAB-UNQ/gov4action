@@ -449,6 +449,7 @@ def login_html(error: str = "", ir: Optional[str] = None) -> str:
     <div class="access-note"><strong>¿Venís de la cursada?</strong><br>Adentro vas a encontrar los cuatro ejes: Multilente, la Incubadora, Conexiones y Monitoreo.</div>
     <a class="learn-link" href="/presentacion">Conocer Gov4Action y sus cuatro ejes</a>
     <p class="privacidad-link"><a href="/privacidad">Privacidad, cookies y aviso legal</a></p>
+    <p class="privacidad-link">Este servicio se ofrece hoy en América Latina. Todavía no se ofrece en la Unión Europea, el resto de Europa ni Estados Unidos.</p>
     <a class="learn-link" href="/probar.html">Probar informes predefinidos sin clave</a>
   </main>
 </body>
